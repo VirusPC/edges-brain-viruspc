@@ -79,6 +79,7 @@
 - [收敛\_edges\_skill\_入口并修订材料硬约束](<backlog/2026-11-26--%E6%94%B6%E6%95%9B-Edges-skill-%E5%85%A5%E5%8F%A3%E5%B9%B6%E4%BF%AE%E8%AE%A2%E6%9D%90%E6%96%99%E7%A1%AC%E7%BA%A6%E6%9D%9F/INDEX.md>) — 完成整体 grill 后，把对外 skill 入口收敛为 edges\-onboarding、edges\-langfuse\-agent\-tracing 和日常入口 edges，并把 AGENTS.md 硬约束改为覆盖全部已登记材料类型。
 - [清理\_herdr\_会话失效分屏以消除耳机提示音](<backlog/2026-11-26--%E6%B8%85%E7%90%86-herdr-%E4%BC%9A%E8%AF%9D%E5%A4%B1%E6%95%88%E5%88%86%E5%B1%8F%E4%BB%A5%E6%B6%88%E9%99%A4%E8%80%B3%E6%9C%BA%E6%8F%90%E7%A4%BA%E9%9F%B3/INDEX.md>) — 在用户确认后清理 herdr 会话里指向已删除目录的分屏，结束卡住的 zsh，使耳机不再隔几秒响提示音，且恢复会话时不再拉起这些失效分屏。
 - [把时序数据分析和实时阴影渲染笔记起草成\_post\_稿](<backlog/2026-11-27--%E6%8A%8A%E6%97%B6%E5%BA%8F%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E5%92%8C%E5%AE%9E%E6%97%B6%E9%98%B4%E5%BD%B1%E6%B8%B2%E6%9F%93%E7%AC%94%E8%AE%B0%E8%B5%B7%E8%8D%89%E6%88%90-post-%E7%A8%BF/INDEX.md>) — 把「时序数据分析」和「实时阴影渲染」两篇已有笔记按 posts/ 格式起草成稿，放在 posts/ 之外，由本人审阅后自己贴入。
+- [日复盘开出\_pr\_后紧跟一份\_review\_html\_审阅页](<backlog/2026-11-29--%E6%97%A5%E5%A4%8D%E7%9B%98%E5%BC%80%E5%87%BA-PR-%E5%90%8E%E7%B4%A7%E8%B7%9F%E4%B8%80%E4%BB%BD-review-HTML-%E5%AE%A1%E9%98%85%E9%A1%B5/INDEX.md>) — 每日对话沉淀开出日复盘 PR 后，应紧接着生成一份供人审阅的 review HTML 页面，方便直接看当日沉淀，而不是只拿到 PR 链接。
 <!-- edges-entries-local:end -->
 
 <!-- edges-migrated-task-default:start -->
