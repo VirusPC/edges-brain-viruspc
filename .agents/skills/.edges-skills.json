@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "skills": {
+    "edges": {
+      "hash": "e1cf6a5c8035157245571a54258a31ebd62d2a4b1fc615304da417613843889f"
+    },
+    "edges-langfuse-agent-tracing": {
+      "hash": "35f21762268acbceb0a1d630244571d4353edf5ba59ba0c3eb8a667ec7008d58"
+    },
+    "edges-onboarding": {
+      "hash": "56184d97b14d322044a5036e7184a6a1c1ec2bb53ce32a6a1c314e01f577faf0"
+    }
+  }
+}
