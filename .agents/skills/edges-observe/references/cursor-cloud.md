@@ -1,4 +1,4 @@
-本文件是 `edges-langfuse-agent-tracing` 的参考，不是独立 skill。
+本文件是 `edges-observe` 的参考，不是独立 skill。
 
 # Cursor Cloud Agents 会话追踪到 Langfuse
 

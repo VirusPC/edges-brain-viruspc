@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 复盘与 routines
+
+- **随包 skill 对齐 `@viruspc/edges@0.8.0`：** `.agents/skills/` 刷新为五个入口 `edges`、`edges-onboarding`、`edges-observe`、`edges-dream`、`edges-create-dream-routine`；`edges-langfuse-agent-tracing` 与 0.7.0 发布内容一致，已由 `skills init` 删除，清单 `.edges-skills.json` 随之更新，`skills/referenced/README.md` 按五个入口重算。现行文档（routine、`projects/routines/grokbot-langfuse-export/README.md`、开放任务卡）里的旧 skill 名改为 `edges-observe`；历史笔记、历史复盘、CHANGELOG 旧条目与 2026-11-26 收敛卡的旧名保留。
+- **日复盘改挂 edges-dream：** dream 例程 `daily-conversation-deposit`（每天 05:00，Asia/Shanghai，host = Grok Bot box）显式选定 path = langfuse（XOR，不写 both / session），流程改为调用已发布的 `edges-dream`（痕迹拉取经 `edges-observe`，原始痕迹落主机本地 `~/.local/share/edges/observe/`，不再写 `/workspace/daily-scan/`），当日复盘写 `.edges/dream/daily-conversation-deposit/<YYYY-MM-DDTHH-mm-ss+HH-mm>/INDEX.md`。扫描各助手对话、候选经 PR 写入对应子仓、不自动合并的行为不变。
+- **历史日复盘搬进 dream 目录：** `retrospectives/daily/` 下 47 个 `YYYY-MM-DD--日复盘/` 目录 `git mv` 到 `.edges/dream/daily-conversation-deposit/YYYY-MM-DDT05-00-00+08-00/`（只有日期的历史按当时日程补 05:00 Asia/Shanghai），正文未改；[`retrospectives/daily/README.md`](retrospectives/daily/README.md) 改写为迁移说明并链接新目录。周复盘不动。
+
 ### weekly-ai-blogs-digest
 
 - **资讯改为 RSS 优先：** 博客订阅改到 `skills/managed/weekly-ai-blogs-digest/feeds/ai-coding-blogs.opml`（阅读器可导入）。原生 feed 优先。没有原生 feed 时，BestBlogs 对上的 RSSHub、XGo.ing、Wechat2RSS 也写入 OPML，并在 meta 里留列表页退路。BestBlogs 没有命中的站只写在 `ai-coding-blogs.meta.json`。`scripts/fetch_feeds.py` 按日期过滤并输出精简 JSON。`ai-news/` 的模版不变。2026-10-30 窗口的覆盖和体积对比记在对应任务卡。

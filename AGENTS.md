@@ -27,8 +27,14 @@ ECS 上 `/teaching/` 由本仓部署，检出是 `/home/cheng-dev/projects/edges
 只改文案时不查。用户要求记住、纠正你、给出约定，或结论已经验证时才沉淀。个人偏好和密钥只进 `user`；不检索就会做错事的规则，直接写进硬约束区块。
 <!-- edges-seed:notes -->
 话题可能已经有笔记时先查；同一主题的就更新原笔记，不新开。识别出候选可以提议一次，用户同意了才写。
+<!-- edges-seed:skills -->
+动手前先查本层的 managed 技能，有就照着做；`referenced` 只当索引，不改它的正文。同一串步骤做到第二遍时可以提议沉淀，用户同意了才写；沉淀的是流程，结论放进记忆。
 <!-- edges-seed:tasks -->
 提到待办、进度、下一步，或者要新开任务时先查；同一个意图已经有卡就沿用。可以写成文字提议开卡，背景和目标要有对话依据。
+<!-- edges-seed:routines -->
+提到定时、周期或例行工作，或者要新建、改动例程时先查；同一职责已经有了就更新。识别出候选可以提议一次，用户同意了才写。
+<!-- edges-seed:projects -->
+给任务、笔记选主题前先查；有合适的就归进去，没有就不硬归。识别出该新建或该调整归类的候选，可以提议一次，用户同意了才写。
 <!-- edges-constraints:end -->
 
 <!-- edges-local:start -->
@@ -36,7 +42,6 @@ ECS 上 `/teaching/` 由本仓部署，检出是 `/home/cheng-dev/projects/edges
 下面这些是索引，不是正文。按条目说明挑要读的，再打开对应内容。
 
 - [本层 harness 材料索引](<.edges/README.md>) — 本层 harness 材料的组织清单。各材料只在这里登记。
-- [目录与内容说明](<README.md>) — 目录与内容说明入口。
 - [框架仓术语](https://github.com/VirusPC/edges/blob/main/CONTEXT.md) — Edges 领域术语在框架仓。
 - [框架仓架构决策](https://github.com/VirusPC/edges/tree/main/docs/adr) — ADR 在框架仓。
 <!-- edges-local:end -->

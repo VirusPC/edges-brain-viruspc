@@ -17,7 +17,7 @@ description: 浏览 AI 资讯站点时，常要点进原文并用侧边栏 AI �
 - 非目标：这张卡只记录已谈清的方向，不开始实现。不做内嵌框架，也不做服务端反向代理。不把桌面壳当作第一步。
 - 约束：Langfuse 密钥和 GitHub 令牌只存放在用户本机的 chrome.storage，不写入仓库或这张卡片。卡片里不写密钥、内网地址等敏感信息。笔记经 GitHub 接口开拉取请求到 edges-brain-viruspc，不直接推送主分支。站点上的「分屏读」按钮属于站点交互，验收时仍要同时看手机、电脑、浅色和暗色；这款扩展在手机上不可用，未安装扩展时按钮应退回为普通新标签打开原文。
 - 开工前还要用 grill-with-docs 细聊的问题：侧边栏是继续用现成 AI 插件（会话多半导不出来，往往只能做分屏），还是做扩展自带的 Side Panel；模型怎么选；扩展用开发者模式安装，还是发到商店当私有扩展；Arc 对分屏和 Side Panel 的支持要考虑到什么程度；要不要先做站内阅读模式。
-- 关联：栏目名是「AI 资讯」，页面做在脑仓 site/ 的 /ai-news/，不要改 VirusPC/blog。笔记格式走 edges-create-notes。会话追踪可参考 edges-langfuse-agent-tracing。传到 Langfuse 时，文章网址和条目编号这类需要筛选的业务维度，按已有约定写入可过滤的 metadata，不要只挂裸属性。细化并动手前，按仓内约定先检索项目记忆，再用 grill 达成共识，然后出中文实现计划并发布预览，经用户确认后再改代码。同一 Project 下已有「ai-news 周报在 Astro 博客上可视化展示」等资讯站点卡。
+- 关联：栏目名是「AI 资讯」，页面做在脑仓 site/ 的 /ai-news/，不要改 VirusPC/blog。笔记格式走 edges-create-notes。会话追踪可参考 edges-observe。传到 Langfuse 时，文章网址和条目编号这类需要筛选的业务维度，按已有约定写入可过滤的 metadata，不要只挂裸属性。细化并动手前，按仓内约定先检索项目记忆，再用 grill 达成共识，然后出中文实现计划并发布预览，经用户确认后再改代码。同一 Project 下已有「ai-news 周报在 Astro 博客上可视化展示」等资讯站点卡。
 
 **目标：**
 做成一款自研的 Manifest V3 Chrome 与 Edge 扩展，并在 AI 资讯站点的每篇文章旁加上「分屏读」按钮。装了扩展后，点击按钮会把文章网址、期号和条目编号交给扩展，站点与原文左右分屏，或在同一窗口打开 Side Panel；扩展自带的 Side Panel 能读取原文正文并问答，还能把带文章网址与条目编号的追踪传到自建 Langfuse，以及按 edges-create-notes 的格式生成中文笔记、经 GitHub 接口向 edges-brain-viruspc 开拉取请求。未安装扩展时，按钮只作为普通新标签打开原文。密钥只存在用户本机。
