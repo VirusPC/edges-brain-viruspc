@@ -1,17 +1,9 @@
 # 日复盘
 
-命名：`retrospectives/daily/<日历日>--日复盘/INDEX.md`（日期取回看结束时刻所在的日历日；例 `retrospectives/daily/2026-10-12--日复盘/INDEX.md`）。同一日只保留一篇，补记改原来的 `INDEX.md`。
+日复盘自 `@viruspc/edges@0.8.0` 起改由 dream 例程 [daily-conversation-deposit](../../.edges/routines/daily-conversation-deposit/INDEX.md) 调用 `edges-dream` 产出，不再写在本目录。
 
-`INDEX.md` 的一级标题是 `# <YYYY-MM-DD> 日复盘`。必写二级标题「范围」和「建议补充内容清单」。其余四节可省略；若写，同样用二级标题，顺序跟 [周复盘](../weekly/README.md) 一致：本该怎样、实际怎样、为什么、下次做什么。
+新篇与历史都写在 [`.edges/dream/daily-conversation-deposit/`](../../.edges/dream/daily-conversation-deposit/)：每次运行一个目录 `.edges/dream/daily-conversation-deposit/<YYYY-MM-DDTHH-mm-ss+HH-mm>/`，正文入口仍是 `INDEX.md`。时间戳取该次运行开始时刻（主机本地时区 Asia/Shanghai，带偏移，冒号改成连字符），例：`2026-12-02T05-00-00+08-00`。
 
-每日沉淀扫描由 [日复盘 routine](../../.edges/routines/daily-conversation-deposit/INDEX.md) 产出。候选直接落成文件，和这篇日复盘放进同一个开到 main 的 PR（个人内容在 edges-brain-viruspc-private 另开 PR）。「建议补充内容清单」列出本次 PR 里落了哪些候选；扫描局限写进「范围」。审阅在 PR 上，不自动合并。
+2026-11-30 及之前的 47 篇历史日复盘已搬进该目录，只有日期的历史一律按当时日程补成 `<日期>T05-00-00+08-00`，正文未改。
 
-本仓公开。不写个人身份细节、未公开 IP、鉴权链接、凭据、私人生活细节。私人正文只进 edges-brain-viruspc-private 的 PR；公开这篇只记「有 N 条私人内容已在 edges-brain-viruspc-private 开 PR」并附链接。原始对话记录不进本目录。细则见根 [README](../../README.md) 的「隐私与脱敏」。
-
-## 范围
-
-一两行：时间窗，以及看了哪些来源（仓库、各助手对话）。
-
-## 建议补充内容清单
-
-该进 Harness 的 Memory / Skill / Note / Task / `AGENTS.md` 硬约束候选。每条一句话，加上建议去处，以及处理结果：本次 PR 中的写入路径、不做原因，或留待触发条件。本次 PR 里落了哪些候选列在这里。没有就写明没有。
+日复盘的写法（必写「范围」与「建议补充内容清单」，候选经 PR 入库、不自动合并）见例程 [SKILL.md](../../.edges/routines/daily-conversation-deposit/SKILL.md)。周复盘仍在 [`retrospectives/weekly/`](../weekly/README.md)。

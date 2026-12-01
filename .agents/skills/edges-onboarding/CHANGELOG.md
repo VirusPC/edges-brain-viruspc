@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-01
+
+### Changed
+
+- **可选观测步骤改指向 `edges-observe`。** 「接入已有大脑」第 5 步的可观测性 Skill 由 `edges-langfuse-agent-tracing` 改为 `edges-observe`；旧名已硬切断，不留别名。见 ADR 0061。
+
 ## [0.7.3] - 2026-11-09
 
 ### Changed

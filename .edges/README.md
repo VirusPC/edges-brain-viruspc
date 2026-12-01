@@ -11,4 +11,5 @@
 - [Routines](<routines/README.md>) — 例行任务定义；执行与调度由外部平台负责。
 - [memory/feedbacks/README.md](<memory/feedbacks/README.md>)
 - [memory/references/README.md](<memory/references/README.md>)
+- [目录与内容说明](<../README.md>) — 目录与内容说明入口。
 <!-- edges-entries-local:end -->

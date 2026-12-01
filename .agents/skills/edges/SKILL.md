@@ -11,8 +11,8 @@ description: >-
   用户明确要求新增 Memory Type 时打开 references/memory-add-type。
   第一次接入用 edges-onboarding。整理对话或边学边记打开 references/create-notes，把对话整理成任务打开 references/create-tasks。
   整板 Task 按已有 Project 归类打开 references/tasks-classify。
-  把会话接到 Langfuse 用 edges-langfuse-agent-tracing。
-version: 0.4.6
+  接入或修复运行追踪、按时间窗口拉取运行痕迹用 edges-observe；复盘出改进候选用 edges-dream；创建 dream 例程用 edges-create-dream-routine。
+version: 0.5.0
 ---
 
 # edges
@@ -68,4 +68,5 @@ edges --scope <目录> --project <Project相对路径> <module> create ...
 ## 不要用本 skill 的时候
 
 - 第一次安装、初始化一台机器或一个仓库：`edges-onboarding`
-- 把会话接到 Langfuse：`edges-langfuse-agent-tracing`
+- 接入或修复运行追踪、按时间窗口拉取运行痕迹：`edges-observe`
+- 复盘出改进候选：`edges-dream`；创建 dream 例程：`edges-create-dream-routine`

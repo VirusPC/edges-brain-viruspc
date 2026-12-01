@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+### Changed
+
+- **运行追踪与复盘改指向附加技能包。** 接入或修复运行追踪、按时间窗口拉取运行痕迹用 `edges-observe`；复盘出改进候选用 `edges-dream`；创建 dream 例程用 `edges-create-dream-routine`。`edges-langfuse-agent-tracing` 已硬切断，不留别名。见 ADR 0061。
+
 ## [0.4.6] - 2026-11-14
 
 ### Changed
