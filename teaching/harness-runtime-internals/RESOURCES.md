@@ -62,3 +62,4 @@
 - Codex 远端压缩（`compact_remote_v2*`）和 guardian 自动审查没有展开读。
 - 没有找到三家官方的「轨迹导出给训练」文档；第 5 块的缺口分析是基于数据结构推断的。
 - 课程里涉及的公开岗位要求，只来自学习者转述，没有一手 JD。
+- 深度讲解 `deep-dives/pi-run-loop.html`：空回复、`pending`/`deferred` 停止原因、pi-ai 的 provider 层重试、abort 后的真实 provider 行为都没有展开或实测；详见该页末尾「未确认清单」。
