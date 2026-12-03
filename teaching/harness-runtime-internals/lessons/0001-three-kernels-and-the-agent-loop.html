@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0001 · 三家内核地图与 agent loop</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="meta">
+    Harness 运行时内核 · 第 0001 课 ·
+    <a href="../index.html">课程首页</a> ·
+    <a href="../reference/kernel-comparison.html">三家内核对照表</a> ·
+    <a href="../reference/glossary.html">用词约定</a>
+  </header>
+
+  <h1>三家内核地图与 agent loop</h1>
+  <p class="lede">pi、dsh、Codex 跑的是同一个循环：组装上下文，流式采样，执行工具，写回，再决定要不要继续。三家真正不同的地方是：状态归谁管，扩展点开在哪。</p>
+
+  <div class="takeaway"><strong>本课收获：</strong>不看资料，在白板上画出三家的 agent loop，并标出四处：工具调用何时被解析和执行，什么条件下继续，输出被截断怎么办，请求失败由谁决定重试。</div>
+
+  <div class="primary">
+    <span class="label">主推一手资料（先读这一段，约 160 行）</span>
+    pi 的 <code>runLoop</code>：<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L172-L330" data-short="pi:agent-loop.ts:172-330">packages/agent/src/agent-loop.ts 第 172–330 行</a>。三家里它最短、钩子最清楚，读懂它再去看另外两家，就只需要找「差在哪」。
+  </div>
+
+  <h2>1. 先认清三个仓库各是什么</h2>
+  <table class="rows">
+    <thead><tr><th></th><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody>
+      <tr><td>仓库</td><td><code>earendil-works/pi</code>（旧址 badlogic/pi-mono），TypeScript</td><td><code>deepseek-ai/deepseek-harness</code>，TypeScript + Cordis 插件容器</td><td><code>openai/codex</code> 的 <code>codex-rs/</code>，Rust</td></tr>
+      <tr><td>本课锁定版本</td><td><code>4fcd17e</code>，包版本 1.7.0</td><td><code>841f76d</code>，标签 <code>dsh-v0.2.3-alpha.3</code></td><td><code>081295b</code>（2026-12-03 main）</td></tr>
+      <tr><td>一句话定位</td><td>极简 harness：通用 loop 库加一个 coding agent，子代理、计划模式这类能力交给扩展 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/README.md#L19" data-short="pi:README.md:19">README.md:19</a></td><td>一切皆插件：loop、压缩、重试、子代理、沙箱都是可替换的服务 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/architecture.md#L55-L67" data-short="dsh:architecture.md:55-67">architecture.md:55-67</a></td><td>一体化产品内核：会话、轮次、工具编排、审批、沙箱都在 <code>core</code> crate 里</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. 架构地图（白板就画这三列）</h2>
+  <div class="map">
+    <div class="col pi">
+      <span class="tag pi">pi</span>
+      <div class="layer"><b>pi-ai</b>统一多厂商流式 API，产出 <code>toolCall</code> 内容块</div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>pi-agent-core · agentLoop</b>无状态循环函数，只认钩子：<code>prepareNextTurn</code> / <code>transformContext</code> / <code>convertToLlm</code> / <code>finishTurn</code> / <code>beforeToolCall</code></div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>pi-coding-agent · AgentSession</b>重试、压缩、会话树 JSONL、内置工具、AGENTS.md、扩展</div>
+    </div>
+    <div class="col dsh">
+      <span class="tag dsh">dsh</span>
+      <div class="layer"><b>core/session</b>追加式 <code>SessionEvent</code> 日志，是唯一事实来源</div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>core/agent + core/agent-loop</b><code>Agent</code> 接口和注册表；默认驱动 <code>ReactLoopAgent</code> 把 turn 拆成多个 step</div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>core/tools 管道 + 插件</b>pre-execute → 审批 → guard → execute → post；压缩、重试、子代理、沙箱都挂在事件上</div>
+    </div>
+    <div class="col cx">
+      <span class="tag cx">Codex</span>
+      <div class="layer"><b>Session + run_turn</b><code>session/turn.rs</code> 里的轮次循环，负责续跑、hook 和压缩</div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>run_sampling_request</b>对 Responses 流逐项处理，工具调用一到就派发</div>
+      <div class="arrow">↓</div>
+      <div class="layer"><b>ToolRouter / orchestrator</b>并行锁、审批、沙箱选择、沙箱拒绝后提权重试；rollout 记录</div>
+    </div>
+  </div>
+  <p>白板上先写一行共同骨架，再在每列标出差异：</p>
+<pre><code>while (模型还要用工具 || 有新的用户输入) {
+  组装上下文 → 流式采样 → 解析工具调用 → 执行工具 → 结果写回历史
+}</code></pre>
+
+  <h2>3. agent loop 四个关键点的对照</h2>
+
+  <h3>3.1 工具调用何时被解析、何时执行</h3>
+  <p><span class="tag pi">pi</span> 流结束后才看：拿到最终 assistant 消息，筛出 <code>type === "toolCall"</code> 的内容块 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L267-L287" data-short="pi:agent-loop.ts:267-287">agent-loop.ts:267-287</a>。默认并行执行；只要有一个工具声明 <code>executionMode: "sequential"</code>，整批改成顺序执行 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L518-L532" data-short="pi:agent-loop.ts:518-532">agent-loop.ts:518-532</a>。</p>
+  <p><span class="tag dsh">dsh</span> 同样在流结束、消息落进日志之后才处理。从 <code>tool-call</code> 块交给 <code>ctx.tools.execute</code>，并发上限 <code>maxParallelToolCalls</code> 默认为 10 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L547-L578" data-short="dsh:agent.ts:547-578">agent.ts:547-578</a> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/tools/src/batch.ts#L24" data-short="dsh:batch.ts:24">batch.ts:24</a>。</p>
+  <p><span class="tag cx">Codex</span> 不等整条回复结束。Responses 流每吐完一个 <code>OutputItemDone</code>，如果它是工具调用，就立刻生成 future 放进 <code>FuturesOrdered</code>，工具和模型后续输出并行跑 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L3504-L3506" data-short="cx:turn.rs:3504-3506">turn.rs:3504-3506</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L3615-L3629" data-short="cx:turn.rs:3615-3629">turn.rs:3615-3629</a>。支持并行的工具拿读锁，其余拿写锁，所以不能并行的工具会独占执行 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/tools/parallel.rs#L340-L380" data-short="cx:parallel.rs:340-380">parallel.rs:340-380</a>。</p>
+
+  <h3>3.2 什么条件下继续</h3>
+  <table>
+    <thead><tr><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody><tr>
+      <td>内层：这批工具没全部要求 <code>terminate</code>，或者有 steering 消息；外层：有 follow-up 消息。<code>finishTurn</code> 钩子可以返回 <code>end</code> 或 <code>continue</code> 强制结束或续跑 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L188-L327" data-short="pi:agent-loop.ts:188-327">agent-loop.ts:188-327</a></td>
+      <td>一个 <b>turn</b> 由多个 <b>step</b> 组成，一个 step 是一次模型请求加它调用的工具。工具结果还需要再请求一次，或者 inbox 里有新输入，就开下一个 step；结束前先跑 <code>agent/turn-stopping</code> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L331-L383" data-short="dsh:agent.ts:331-383">agent.ts:331-383</a></td>
+      <td><code>needs_follow_up = 模型要跟进 || 有待处理输入</code>，出现工具调用时置 <code>needs_follow_up</code> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/stream_events_utils.rs#L426" data-short="cx:stream_events_utils.rs:426">stream_events_utils.rs:426</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L745-L746" data-short="cx:turn.rs:745-746">turn.rs:745-746</a>。不需要跟进时，Stop hook 还能拦下这次结束、注入新提示继续 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L870-L899" data-short="cx:turn.rs:870-899">turn.rs:870-899</a></td>
+    </tr></tbody>
+  </table>
+
+  <h3>3.3 输出被截断（max tokens / length）</h3>
+  <p><span class="tag pi">pi</span> <code>stopReason === "length"</code> 时，这条消息里的工具调用一个也不执行，每个都回一条错误结果，让模型重发 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L273-L279" data-short="pi:agent-loop.ts:273-279">agent-loop.ts:273-279</a> <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L481-L513" data-short="pi:agent-loop.ts:481-513">agent-loop.ts:481-513</a>。原因写在注释里：流式参数用「尽力修复」的 JSON 解析补全，截断后可能解析成功，但内容不完整。</p>
+  <p><span class="tag dsh">dsh</span> finish 为 <code>max-tokens</code> 时，消息照常落日志，step 立即以 <code>max-tokens</code> 结束，不进入工具执行；这个结果在整个 turn 里是粘性的，后面的 step 正常完成也不会覆盖 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L354-L359" data-short="dsh:agent.ts:354-359">agent.ts:354-359</a> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L565" data-short="dsh:agent.ts:565">agent.ts:565</a>。</p>
+  <p><span class="tag cx">Codex</span> 截断和上下文溢出主要走压缩路径（第 0002 课讲）：采样后发现超出 token 上限就压缩，再继续这一轮 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L796-L852" data-short="cx:turn.rs:796-852">turn.rs:796-852</a>。</p>
+
+  <h3>3.4 请求失败：谁决定重试</h3>
+  <table>
+    <thead><tr><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody><tr>
+      <td><b>loop 外</b>。<code>error</code> / <code>aborted</code> 直接结束这次运行 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L254-L265" data-short="pi:agent-loop.ts:254-265">agent-loop.ts:254-265</a>；<code>AgentSession</code> 在 <code>agent_end</code> 之后用正则判断错误是否可重试，默认最多 3 次、基础延迟 2 秒 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2085-L2100" data-short="pi:agent-session.ts:2085-2100">agent-session.ts:2085-2100</a> <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/retry.ts#L322-L327" data-short="pi:retry.ts:322-327">retry.ts:322-327</a> <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/settings-defaults.ts#L18-L25" data-short="pi:settings-defaults.ts:18-25">settings-defaults.ts:18-25</a></td>
+      <td><b>插件决定</b>。失败的流记成 <code>assistant/attempt</code>，再把 <code>agent/request-error</code> 作为 waterfall 分发；只有监听者返回 <code>retry</code> 才重来，否则抛 <code>LlmError</code> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L522-L545" data-short="dsh:agent.ts:522-545">agent.ts:522-545</a>。重试策略在 <code>llm-retry</code> 插件里，上下文溢出由压缩插件接管 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/llm/llm-retry/src/index.ts#L241" data-short="dsh:index.ts:241">index.ts:241</a> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/src/index.ts#L240" data-short="dsh:index.ts:240">index.ts:240</a></td>
+      <td><b>采样函数内</b>。<code>run_sampling_request</code> 按 provider 配置重试，流重试默认 5 次、请求重试默认 4 次；额度用尽、致命错误等终态错误直接上抛 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L2178" data-short="cx:turn.rs:2178">turn.rs:2178</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L2300-L2335" data-short="cx:turn.rs:2300-2335">turn.rs:2300-2335</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/model-provider-info/src/lib.rs#L75-L76" data-short="cx:lib.rs:75-76">lib.rs:75-76</a></td>
+    </tr></tbody>
+  </table>
+
+  <h3>3.5 流式处理</h3>
+  <p>三家都把流式增量当成「展示用」，持久状态以最终消息为准。pi 把同一个 partial 消息原地替换进 <code>context.messages</code>，并发 <code>message_update</code> 事件 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L421-L478" data-short="pi:agent-loop.ts:421-478">agent-loop.ts:421-478</a>。dsh 用 <code>AssistantStreamAttempt</code> 推送进程内帧，结束时把压缩过的完整流嵌进一条 <code>assistant/message</code>；进程如果在落盘前崩溃，这次尝试不会留下记录 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L461-L521" data-short="dsh:agent.ts:461-521">agent.ts:461-521</a> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/architecture.md#L130-L136" data-short="dsh:architecture.md:130-136">architecture.md · Session log</a>。Codex 按输出项（item）粒度处理流，所以工具能提前开跑。</p>
+
+  <h2>4. 面试视角：可深改的点在哪</h2>
+  <table>
+    <thead><tr><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody><tr>
+      <td>不 fork 也能改：<code>AgentLoopConfig</code> 的钩子可以换模型、换上下文、决定续停。要改调度本身，比如流式提前执行工具，就得改 <code>agent-loop.ts</code>，好在只有 952 行</td>
+      <td>多数行为都能换成插件：请求前后、工具前后、turn 结束都是事件。要改 turn/step 的语义或日志契约，才需要动 <code>agent-loop</code>，同时要满足「模型看到的必须能从日志重建」</td>
+      <td>扩展面有 hooks、MCP、动态工具，但调度、压缩、审批都写在 <code>core</code> 里。深改就是改 Rust 源码，好处是能拿到流式并行执行这类性能结构</td>
+    </tr></tbody>
+  </table>
+  <div class="note">这里的「最短」「最易改」只是从源码结构做的判断，不是性能结论。三家的速度和成功率，本课没有实测。</div>
+
+  <h2>5. 检索练习</h2>
+  <div class="recall" data-key="0001-whiteboard">
+    <div class="prompt">合上讲义，画三列 loop。每列写出：工具何时执行，继续条件，截断处理，重试归谁。</div>
+    <div class="answer">
+      <p><span class="tag pi">pi</span> 流结束后执行，默认并行；有工具未要求 terminate、或有 steering / follow-up 就继续；length 截断时工具全部报错不执行；重试在 loop 外，由 AgentSession 负责，默认 3 次。</p>
+      <p><span class="tag dsh">dsh</span> 消息落日志后执行，并发上限 10；工具结果需要再请求一次、或 inbox 有输入就开下一个 step；max-tokens 直接结束 step 且对整个 turn 粘性；是否重试由 <code>agent/request-error</code> 的监听插件决定。</p>
+      <p><span class="tag cx">Codex</span> 输出项一结束就派发，和流并行；<code>needs_follow_up</code> 或有待处理输入就继续，Stop hook 能拦下结束；超出上限走压缩后继续；重试在采样函数内，流 5 次、请求 4 次。</p>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz='{"question":"pi 收到一条 stopReason 为 length 的回复，里面有两个工具调用。agent-loop 会怎么做？","choices":["两个都不执行，各回一条错误结果","只执行参数能够完整解析的那一个","直接结束本次运行，等待用户输入","自动重发同一请求，直到输出完整"],"answer":0,"ok":"截断时参数可能被尽力修复成合法但不完整的 JSON，执行不安全，所以全部报错，让模型重发（agent-loop.ts:273-279）。","bad":"看 agent-loop.ts:273-279 和 failToolCallsFromTruncatedMessage：所有调用都不执行，各回一条错误结果。"}'></div>
+
+  <div class="quiz" data-quiz='{"question":"Codex 在什么时候开始执行模型发出的工具调用？","choices":["该输出项一结束就派发，不等整条回复","整条回复结束以后，再按顺序逐个派发","下一轮请求开始前，由调度器统一派发","用户确认整条回复以后，才批量地派发"],"answer":0,"ok":"OutputItemDone 一到，工具 future 就进 in_flight，和后续流并行（turn.rs:3615-3629）。","bad":"看 turn.rs 的 OutputItemDone 分支：工具 future 当场进 FuturesOrdered，不等整条回复。"}'></div>
+
+  <div class="quiz" data-quiz='{"question":"dsh 的一次 LLM 请求失败后，由谁决定是否重试？","choices":["由监听失败事件的插件决定是否重试","由默认驱动内置的指数退避自动重试","由会话持久层在恢复时重放失败请求","由工具管道在执行后的阶段补发请求"],"answer":0,"ok":"loop 只负责分发 agent/request-error，是否重试由 llm-retry、compaction-basic 这类监听插件决定（agent.ts:522-545）。","bad":"ReactLoopAgent 本身不带重试策略。它分发 agent/request-error，只有监听者返回 retry 才重来。"}'></div>
+
+  <div class="quiz" data-quiz='{"question":"pi 的模型请求重试写在哪一层？","choices":["在会话层，一次运行结束后再判断","在循环库的内层循环里当场就重发","在工具执行后的钩子里去重发请求","必须由扩展自己另外注册重试钩子"],"answer":0,"ok":"agent-loop 遇到 error 就结束运行；coding-agent 的 AgentSession 在 agent_end 后判断可重试并重跑（agent-session.ts:2085-2100）。","bad":"agent-loop.ts:254-265 遇到 error 直接 agent_end。重试在 coding-agent 的 AgentSession 里。"}'></div>
+
+  <div class="ask">哪一步没看懂，或者想让我把某家的某段源码逐行讲一遍，直接问老师（我）。比如可以问：「Codex 的读写锁怎么决定哪些工具能并行？」</div>
+
+  <footer class="nav">
+    <span><a href="../index.html">← 课程首页</a></span>
+    <span><a href="0002-context-assembly-and-compaction.html">下一课：上下文组装与压缩 →</a></span>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/recall.js"></script>
+</body>
+</html>
