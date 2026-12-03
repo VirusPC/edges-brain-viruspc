@@ -39,4 +39,5 @@ format: ordinary
 - [栏目叫「AI 资讯」，稿件文件名用 ai\-news](<project_ai_news_column_name/INDEX.md>) — 写周报、改站点或任务卡时打开：栏目名是「AI 资讯」，稿件是 ai\-news/YYYY\-MM\-DD\-ai\-news.md；导航仍是 AI News，路径仍是 /ai\-news/。
 - [Harbor 用同一批任务加多份 agent 配置切换组件](<project_harbor_agents_list_switches_components/INDEX.md>) — 在 Harbor 做记忆消融或组件开关时打开：同一批 tasks 配多个 agents 即可切换；记忆若在任务环境文件里则需任务变体。
 - [合并日复盘 PR 用普通 merge commit，不要 squash](<project_daily_retro_pr_use_merge_commit/INDEX.md>) — 用户要求合并本仓日复盘 PR 时打开：使用普通 merge commit（merge\_method=merge），不要 squash。
+- [Mac 上 dsh 命令行已装 dsh\-context，桌面应用要在应用内自装](<project_mac_dsh_context_plugin/INDEX.md>) — 在用户的 Mac 上用 dsh（DeepSeek Harness）看上下文构成、装或排查 dsh\-context 插件时打开：已装在命令行 web 配置里，桌面应用没装，只读展示不压缩。
 <!-- edges-entries-local:end -->
