@@ -39,4 +39,5 @@ format: ordinary
 - [栏目叫「AI 资讯」，稿件文件名用 ai\-news](<project_ai_news_column_name/INDEX.md>) — 写周报、改站点或任务卡时打开：栏目名是「AI 资讯」，稿件是 ai\-news/YYYY\-MM\-DD\-ai\-news.md；导航仍是 AI News，路径仍是 /ai\-news/。
 - [Harbor 用同一批任务加多份 agent 配置切换组件](<project_harbor_agents_list_switches_components/INDEX.md>) — 在 Harbor 做记忆消融或组件开关时打开：同一批 tasks 配多个 agents 即可切换；记忆若在任务环境文件里则需任务变体。
 - [合并日复盘 PR 用普通 merge commit，不要 squash](<project_daily_retro_pr_use_merge_commit/INDEX.md>) — 用户要求合并本仓日复盘 PR 时打开：使用普通 merge commit（merge\_method=merge），不要 squash。
+- [派编码任务优先用 MiniMax Code（M4），其次 Kimi Code，然后 Codex](<project_dispatch_minimax_code_m4_first/INDEX.md>) — 给编码任务选执行方，或要核对 MiniMax Code 默认模型和优先级时打开：用户要求用 M4，并且优先级高于 Kimi Code 和 Codex；2026\-12\-04 已在用户 Mac 和 Grok Bot 电脑上切过。
 <!-- edges-entries-local:end -->
