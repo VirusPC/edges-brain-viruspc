@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>速查 · 用词约定</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="meta">
+    Harness 运行时内核 · 速查 ·
+    <a href="../index.html">课程首页</a> ·
+    <a href="kernel-comparison.html">内核对照表</a>
+  </header>
+
+  <h1>用词约定</h1>
+  <p class="lede">本课程的统一用词。三家对同一个词常有不同含义，下面每条先给本课程的意思，再写各家的差异。课页里一律按这里的用法。</p>
+  <div class="note">这是课程用词表，不代表你已经掌握这些词。你能用自己的话准确说出某个词之后，它才会进入学习记录。</div>
+
+  <h2>循环</h2>
+  <p><b>agent loop（循环）</b>：从组装上下文、采样、执行工具到写回，反复进行，直到不再需要模型回应。<i>不用：</i>主循环、推理循环。</p>
+  <p><b>驱动（driver）</b>：实现 agent loop 的那段代码。dsh 把它叫 <code>AgentLoop</code> / <code>ReactLoopAgent</code>，和 <code>Agent</code> 接口分开；pi 是 <code>agentLoop</code> 函数；Codex 是 <code>run_turn</code>。</p>
+  <p><b>请求（step）</b>：一次模型请求，加上它调用的工具。本课程用「请求」或 step 指这一层。</p>
+  <p><b>turn</b>：<span class="tag pi">pi</span> 一次 assistant 回复加它的工具结果，每个都发 <code>turn_start</code> / <code>turn_end</code>；<span class="tag dsh">dsh</span> 包含零到多个 step，直到不再欠模型回应；<span class="tag cx">Codex</span> 处理一次用户输入的整个过程，里面可以有多次采样。三家含义不同，提到时要加前缀。</p>
+  <p><b>继续条件</b>：决定 loop 是否再发一次请求的判断。<i>不用：</i>停止条件（它是继续条件取反）。</p>
+  <p><b>steering / follow-up</b>：运行中插入的用户消息。steering 在当前回复结束后进入；follow-up 等这一轮工作做完再处理（pi 的用法）。</p>
+
+  <h2>上下文</h2>
+  <p><b>投影（projection）</b>：从持久历史推导出「这一次发给模型的消息」。dsh 的 <code>deriveMessages()</code>、pi 的 <code>convertToLlm</code> 都是投影。</p>
+  <p><b>项目指引</b>：AGENTS.md / CLAUDE.md 一类文件。三家放的角色位置不同：pi 在 system，dsh 是持久 user 消息，Codex 是 user 片段。</p>
+  <p><b>前缀缓存</b>：provider 对请求中相同前缀复用的 KV cache。系统头或早期消息一变，后面全部失效。</p>
+  <p><b>压缩（compaction）</b>：把一段历史换成 LLM 写的摘要。<i>不用：</i>总结、记忆压缩。</p>
+  <p><b>裁剪（pruning）</b>：不调用 LLM，直接截短或替换超大的工具输出。dsh 先裁剪，再压缩。</p>
+  <p><b>切点</b>：压缩区间和原样保留的尾部之间的分界。工具调用和它的结果不能被切开。</p>
+
+  <h2>调度与安全</h2>
+  <p><b>子代理</b>：由父 agent 发起、拥有自己上下文的另一个 agent。<b>spawn</b> 从空对话开始；<b>fork</b> 带着父的历史开始。</p>
+  <p><b>回传（delivery）</b>：子代理的结果怎么回来：通知父模型（parent），或只交还给调用代码（caller）。</p>
+  <p><b>审批</b>：某个具体动作能不能执行的判断，可以问人、问自动审查器，也可以按策略直接放行或拒绝。</p>
+  <p><b>沙箱</b>：操作系统层对子进程能力的限制，比如文件写入和网络。审批和沙箱是两个独立的旋钮。</p>
+  <p><b>seam（接缝）</b>：dsh 用语：一个可替换的能力，包括定义、提供者、消费者三个角色。</p>
+
+  <h2>数据</h2>
+  <p><b>会话日志</b>：harness 为恢复会话保存的持久记录（pi JSONL 树、dsh SessionEvent 日志、Codex rollout）。</p>
+  <p><b>轨迹（trajectory）</b>：为训练或评测整理出的「模型看到什么、做了什么、结果如何」。会话日志不等于轨迹：轨迹还需要模型实际看到的视图、统一格式和成功标签。</p>
+
+  <footer class="nav"><span><a href="../index.html">← 课程首页</a></span><span>有不清楚的，随时问老师（我）。</span></footer>
+</div>
+</body>
+</html>
