@@ -18,4 +18,5 @@
 - [2026-11-21--computer-use-verifiers/INDEX.md](2026-11-21--computer-use-verifiers/INDEX.md) — 电脑使用验证器论文 v1 的十问笔记。
 - [2026-11-21--posttrainbench/INDEX.md](2026-11-21--posttrainbench/INDEX.md) — PostTrainBench v2 的十问笔记。
 - [2026-11-21--lifeval/INDEX.md](2026-11-21--lifeval/INDEX.md) — LifeVal v1 的十问笔记。
+- [2026\-12\-06\-\-%E4%BB%8E%E7%BA%BF%E4%B8%8A%E9%97%AE%E9%A2%98%E5%88%B0\-agent\-%E7%A6%BB%E7%BA%BF%E8%AF%84%E6%B5%8B%E7%9A%84%E7%BB%8F%E9%AA%8C/INDEX.md](<2026-12-06--%E4%BB%8E%E7%BA%BF%E4%B8%8A%E9%97%AE%E9%A2%98%E5%88%B0-agent-%E7%A6%BB%E7%BA%BF%E8%AF%84%E6%B5%8B%E7%9A%84%E7%BB%8F%E9%AA%8C/INDEX.md>)
 <!-- edges-entries-local:end -->
