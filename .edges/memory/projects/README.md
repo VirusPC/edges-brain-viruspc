@@ -39,4 +39,7 @@ format: ordinary
 - [栏目叫「AI 资讯」，稿件文件名用 ai\-news](<project_ai_news_column_name/INDEX.md>) — 写周报、改站点或任务卡时打开：栏目名是「AI 资讯」，稿件是 ai\-news/YYYY\-MM\-DD\-ai\-news.md；导航仍是 AI News，路径仍是 /ai\-news/。
 - [Harbor 用同一批任务加多份 agent 配置切换组件](<project_harbor_agents_list_switches_components/INDEX.md>) — 在 Harbor 做记忆消融或组件开关时打开：同一批 tasks 配多个 agents 即可切换；记忆若在任务环境文件里则需任务变体。
 - [合并日复盘 PR 用普通 merge commit，不要 squash](<project_daily_retro_pr_use_merge_commit/INDEX.md>) — 用户要求合并本仓日复盘 PR 时打开：使用普通 merge commit（merge\_method=merge），不要 squash。
+- [Mac 上现行 Codex CLI 是 Homebrew 0.172.0](<project_mac_codex_cli_is_homebrew_01720/INDEX.md>) — 在用户的 Mac 上调用或排查 Codex CLI 时打开：现行可用的是 Homebrew 安装的 0.172.0；旧的独立安装和 npm 全局安装已删，避免抢 PATH。
+- [仓库之外的 harness 目标用 \-\-scope @external\-target](<project_scope_external_target_replaces_super/INDEX.md>) — 调用 edges CLI 时打开：harness 目标在仓库之外，用保留值 \-\-scope @external\-target；不要再把 \-\-super 当主写法，它只是已废弃别名。
+- [截至 2026\-12\-01，@viruspc/edges@0.9.0 的随包技能集合](<project_edges_090_bundled_skills/INDEX.md>) — 谈 2026\-12\-01 当天的随包技能或安装 0.9.0 时打开：公开技能是 edges 0.6.3、edges\-onboarding 0.7.6、edges\-observe、edges\-dream、edges\-create\-dream\-routine；edges\-langfuse\-agent\-tracing 已硬切。
 <!-- edges-entries-local:end -->

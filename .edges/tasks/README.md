@@ -82,6 +82,7 @@
 - [日复盘开出\_pr\_后紧跟一份\_review\_html\_审阅页](<backlog/2026-11-29--%E6%97%A5%E5%A4%8D%E7%9B%98%E5%BC%80%E5%87%BA-PR-%E5%90%8E%E7%B4%A7%E8%B7%9F%E4%B8%80%E4%BB%BD-review-HTML-%E5%AE%A1%E9%98%85%E9%A1%B5/INDEX.md>) — 每日对话沉淀开出日复盘 PR 后，应紧接着生成一份供人审阅的 review HTML 页面，方便直接看当日沉淀，而不是只拿到 PR 链接。
 - [日复盘对话主源改为可用来源并处理搜索索引滞后](<backlog/2026-11-30--%E6%97%A5%E5%A4%8D%E7%9B%98%E5%AF%B9%E8%AF%9D%E4%B8%BB%E6%BA%90%E6%94%B9%E4%B8%BA%E5%8F%AF%E7%94%A8%E6%9D%A5%E6%BA%90%E5%B9%B6%E5%A4%84%E7%90%86%E6%90%9C%E7%B4%A2%E7%B4%A2%E5%BC%95%E6%BB%9E%E5%90%8E/INDEX.md>) — ReadTranscript 在例程里读不了其他助手，子运行曾因此卡死；搜索索引又滞后 10 小时以上。主源写法要和实际一致，并补上滞后空缺。
 - [更新\_edges\_workspace\_viruspc\_子模块指针以跟上\_070](<backlog/2026-12-01--%E6%9B%B4%E6%96%B0-edges-workspace-viruspc-%E5%AD%90%E6%A8%A1%E5%9D%97%E6%8C%87%E9%92%88%E4%BB%A5%E8%B7%9F%E4%B8%8A-070/INDEX.md>) — 工作区 main 仍停在 2026\-11\-23 的 0.6.1 指针；用户已要求在大脑与版本号 PR 合入后单独更新 workspace 指针。
+- [把剩余主机上的\_edges\_升到\_090](<backlog/2026-12-02--%E6%8A%8A%E5%89%A9%E4%BD%99%E4%B8%BB%E6%9C%BA%E4%B8%8A%E7%9A%84-edges-%E5%8D%87%E5%88%B0-090/INDEX.md>) — 用户要求各主机 edges 升到 0.9.0；Grok Bot box 与 H52 已完成，Mac mini、minigtr、4070ts 在对话里没有完成回报。
 <!-- edges-entries-local:end -->
 
 <!-- edges-migrated-task-default:start -->
