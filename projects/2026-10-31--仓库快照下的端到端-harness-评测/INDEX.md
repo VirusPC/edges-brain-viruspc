@@ -89,3 +89,9 @@
 - [DeepEval 程序](programs/deepeval/README.md) — 独立 CLI、LLMTestCase、自定义 Metric、evaluate() 与离线检查。
 
 完整实验现统一由 [Edges 实验入口](https://github.com/VirusPC/edges/tree/9aaf855afd17c8012f4455af1dc9f455c6e6d59c/packages/evaluation/experiments/harness_memory_ablation/harbor)维护，包含设计、数据形成与标注、冻结协议、评测及审计程序和报告。新增可复用合成生成器与独立验证器，40 题、682 份合成记忆，正式 288 次 trial；见[数据报告](https://github.com/VirusPC/edges/blob/9aaf855afd17c8012f4455af1dc9f455c6e6d59c/packages/evaluation/experiments/harness_memory_ablation/harbor/synthetic/DATA_REPORT.md)和[新实验报告](https://github.com/VirusPC/edges/blob/9aaf855afd17c8012f4455af1dc9f455c6e6d59c/packages/evaluation/experiments/harness_memory_ablation/harbor/synthetic/RESULTS.md)。合成结果与原真实问题结果分开，不改写历史结论。真实原件及完整日志集中在同一实验的 Git 忽略区，受限原备份保留。
+
+<!-- edges-entries-local:start -->
+## 本层内容
+
+- [notes](<notes/README.md>) — 笔记内容的组织清单。
+<!-- edges-entries-local:end -->
