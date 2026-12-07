@@ -16,7 +16,7 @@
 - 有 2 条私人内容已在 edges-brain-viruspc-private 开 PR：[private#26](https://github.com/VirusPC/edges-brain-viruspc-private/pull/26)（本清单不写私人正文）。
 - 已有，不重复：仍开放的 [brain#647](https://github.com/VirusPC/edges-brain-viruspc/pull/647)、[brain#652](https://github.com/VirusPC/edges-brain-viruspc/pull/652)。
 - 不做：Grok Bot 主会话 17:24 提到 Langfuse 小时导出仍失败、又多了一个助手挂掉。既有任务卡 [Grok Bot 会话每小时写入 Langfuse](../../../../.edges/tasks/backlog/2026-10-24--Grok-Bot-会话每小时写入-Langfuse/INDEX.md) 已覆盖这条线，助手说根因还没查，对话里没有新的结论，不另开卡。
-- 不做：Grok Bot 早上提醒当晚阶跃视频面。预约已记在私密脑的面试准备项目里，不重复。
+- 不做：Grok Bot 早上提醒当晚的一场面试。预约已记在私密脑的面试准备项目里，不重复。
 - 不做：周复盘通报上周（11-30 到 12-06）周复盘草稿与建议，属于周复盘自己的产出，由那条线处理。
 - 不做：记录员清理闲置工作副本，已完成的一次性操作。
 - 不做：李博杰目前在哪家公司任职，纯问答，后续用不到。
