@@ -22,7 +22,7 @@ format: ordinary
 - [派云端 Agent 验证：验收写具体，不提示答案](<project_cloud_agent_blind_verification/INDEX.md>) — 派云端 Agent 验证约定或功能能否被自然用对时打开：写清产出、要点和交付形式，不提示期望落点或参数
 - [个人仓是长期主干，系统往外拆](<project_personal_repo_is_trunk/INDEX.md>) — 本仓（原 VirusPC/edges）是个人主干，长期保留不归档；系统只往外拆成新仓，旧 PR 链接用新仓名引用
 - [长期 AI 问题写成稳定定义，用定时追踪看解法演进](<project_enduring_ai_problems_timed_tracking/INDEX.md>) — 要把记忆管理、多 agent、评估等长期问题时打开：先写成稳定问题定义，再用 Routines 定时扫公开进展，对照本仓实践记差异
-- [Langfuse 历史 trace 不可改 environment/model，脏数据保留](<project_langfuse_traces_immutable_keep_dirty/INDEX.md>) — 自建 Langfuse 上已写入的 environment 与 model 不可事后 PATCH；命名规范落地前的脏数据保留，不按同 id 重灌。
+- [Langfuse 历史 trace 不可改 environment/model，脏数据保留](<project_langfuse_traces_immutable_keep_dirty/INDEX.md>) — 自建 Langfuse 上已写入的 environment 与 model 不可事后 PATCH；命名规范落地前的脏数据保留，不按同 id 重灌；同 id 重复写入不要按 id 删（会两份一起删），后台合并后再核对。
 - [Langfuse 数据在 named volume，停机不丢；down \-v / 擦盘才会丢](<project_langfuse_data_named_volumes_survive_restart/INDEX.md>) — 自建 Langfuse 数据在宿主 Docker named volume；正常停容器或关机不丢；compose down \-v、删 volume 或擦系统盘会丢；查数优先走 Langfuse API 而非直连库。
 - [Grok Bot box 上 Tailscale 重建后可能静默丢失，按台账重装](<project_grok_bot_box_tailscale_silent_loss/INDEX.md>) — Grok Bot 云电脑曾多次出现 Tailscale 装过又丢；再断时先对 IT 台账确认该装，再重装验收，hostname 用 grok\-bot。
 - [Langfuse 标注字段优先级（专用 → metadata → tags → attributes）](<project_langfuse_annotation_fields_priority/INDEX.md>) — 给 Langfuse / OTEL 上报选标注字段时打开：先专用字段，再可过滤的 metadata，再枚举式 tags，其余才挂裸 attributes
