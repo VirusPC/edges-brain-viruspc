@@ -15,7 +15,7 @@
 
 - 更新项目记忆（公开脑 memory）：在「Langfuse 历史 trace 不可改 environment/model，脏数据保留」里补一节 2026-12-08 的同 id 重复写入：Langfuse v4 写入时不按 id 去重，按 id 删会两份一起删，多余那份约半小时后自己消失（推断为后台合并），以后先等合并再核对，不按 id 手删。写入路径：`.edges/memory/projects/project_langfuse_traces_immutable_keep_dirty/INDEX.md`（及类型索引 `.edges/memory/projects/README.md`）。
 - 例程定义候选（本例程 SKILL）：拉取要点里补一条「公网入口在 Cloudflare 后面，请求要带明确 User-Agent；Python urllib 默认 UA 会被拦成 403，不要误判成鉴权失败」，并把版本说明从 v4.38.0 更新为 v4.71.0（与已合入记忆 `project_self_hosted_langfuse_at_v4_71` 一致）。依据是本次运行的两次失败拉取。写入路径：`.edges/routines/daily-conversation-deposit/SKILL.md`。
-- 有 1 条私人内容已在 edges-brain-viruspc-private 推送分支 `dream/daily-2026-12-09T05-15-21`，待开到 main 的 PR（本清单不写私人正文）。
+- 有 1 条私人内容在私密 PR [VirusPC/edges-brain-viruspc-private#27](https://github.com/VirusPC/edges-brain-viruspc-private/pull/27)（本清单不写私人正文）。
 - 已有，不重复：日复盘会话里用户要求记录的「所有类型文件补可选溯源字段」任务，已在开放的 [brain#655](https://github.com/VirusPC/edges-brain-viruspc/pull/655)。
 - 不做（任务）：Grok Bot 补齐历史导出后，助手提出导出 Skill 的三处修改（写前查 Langfuse 已有记录跳过、加单实例锁、保留失败原因）。用户没有回应，属于助手提议但未采纳；导出这条线已有任务卡 [Grok Bot 会话每小时写入 Langfuse](../../../tasks/backlog/2026-10-24--Grok-Bot-会话每小时写入-Langfuse/INDEX.md)。重复写入的教训已经记进上面那条记忆。
 - 不做：minigtr 断电停机后 Langfuse 恢复、历史 10390 轮补齐、重复清理。都是已做完的一次性操作，结论只留在记忆补充里。助手建议 BIOS 设「来电自动开机」，用户没有表态，不落卡。
