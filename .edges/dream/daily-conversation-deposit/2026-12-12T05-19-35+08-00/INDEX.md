@@ -13,7 +13,7 @@
 ## 建议补充内容清单
 
 - 公开脑：本次没有新的公开候选落成文件，本分支只含当日复盘。
-- 私密脑：有 1 条私人内容（看板任务）已推到 edges-brain-viruspc-private 的分支 `dream/daily-private-2026-12-12T05-19-35`。到 main 的 PR 还没开：本次运行时云端 Agent 的用量额度已用完，启动失败，等人工开 PR。正文不写进公开仓。
+- 私密脑：有 1 条私人内容（看板任务）已推到 edges-brain-viruspc-private 的分支 `dream/daily-private-2026-12-12T05-19-35`。到 main 的私密 PR：[VirusPC/edges-brain-viruspc-private#28](https://github.com/VirusPC/edges-brain-viruspc-private/pull/28)。正文不写进公开仓。
 - 已有，不重复：仍开放的 [brain#647](https://github.com/VirusPC/edges-brain-viruspc/pull/647)、[brain#655](https://github.com/VirusPC/edges-brain-viruspc/pull/655)、[brain#656](https://github.com/VirusPC/edges-brain-viruspc/pull/656)、[brain#657](https://github.com/VirusPC/edges-brain-viruspc/pull/657)、[brain#658](https://github.com/VirusPC/edges-brain-viruspc/pull/658)、[private#27](https://github.com/VirusPC/edges-brain-viruspc-private/pull/27)。
 - 不做：清理 MacBook 本地 worktree。助手 2026-12-11 早上再次提醒，仍在同一会话里等用户回「删」再动手，后续动作就在那个会话里完成，不需要另开卡跟踪；涉及的大多是工作项目仓库，也不进个人脑。
 - 不做：2026-12-11 期 AI 资讯上线通报。是例程的一次性产出，PR 已合入、站点已部署；通报里列的当期缺口（缺发行说明总表、部分订阅源停更或连不上等）已经写在当期说明里，对话里没有用户要跟进的意图或目标，写成卡就要编目标。
