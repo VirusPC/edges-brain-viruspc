@@ -45,4 +45,5 @@ format: ordinary
 - [Mac 上现行 Codex CLI 是 Homebrew 0.172.0](<project_mac_codex_cli_is_homebrew_01720/INDEX.md>) — 在用户的 Mac 上调用或排查 Codex CLI 时打开：现行可用的是 Homebrew 安装的 0.172.0；旧的独立安装和 npm 全局安装已删，避免抢 PATH。
 - [仓库之外的 harness 目标用 \-\-scope @external\-target](<project_scope_external_target_replaces_super/INDEX.md>) — 调用 edges CLI 时打开：harness 目标在仓库之外，用保留值 \-\-scope @external\-target；不要再把 \-\-super 当主写法，它只是已废弃别名。
 - [截至 2026\-12\-01，@viruspc/edges@0.9.0 的随包技能集合](<project_edges_090_bundled_skills/INDEX.md>) — 谈 2026\-12\-01 当天的随包技能或安装 0.9.0 时打开：公开技能是 edges 0.6.3、edges\-onboarding 0.7.6、edges\-observe、edges\-dream、edges\-create\-dream\-routine；edges\-langfuse\-agent\-tracing 已硬切。
+- [手机续接 Codex 会话被电脑端写入锁挡住时要重启后台服务](<project_codex_phone_resume_blocked_by_desktop_writer/INDEX.md>) — 手机续接 Codex 会话提示 already has an active writer 时打开：电脑端 Codex 后台服务还握着写入锁，只退出终端会话不够，要重启后台服务。
 <!-- edges-entries-local:end -->
