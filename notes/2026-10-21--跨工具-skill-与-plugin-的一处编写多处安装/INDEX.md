@@ -27,3 +27,14 @@ skill 和 plugin 能不能写一份、装到多家 coding agent 里。
 
 - 选 skill 分发工具先看它是否认完整 git 地址；简写默认绑 GitHub 是常见约定。
 - 「一处编写，多处安装」能不能成立，取决于各家格式是否已经收敛。skill 收敛了，plugin 和 hooks 还没有。
+
+## 2026-12-07 补充：hooks 的分发
+
+2026-12-07 下午（Asia/Shanghai），用户在 Grok Bot 主会话里接着问 hooks 怎么分发：`npx skills` 能不能装 hooks；有没有类似 `npx skills` 的跨 agent hook 分发工具；用户的诉求是「中央仓库可以针对不同 agent 定义不同的 hooks，这堆东西要方便在不同项目里分发」，并明确说想要现成的成熟开源工具。随后用户表示「plugin 机制也行」，又问 mem0 的 plugin 怎么分发到不同 agent 客户端，最后让助手总结方案。
+
+- **`npx skills` 不装 hooks。** 助手核对 skills 1.10.1：它只安装和同步 skill 文件夹，没有安装或配置 hook 的命令。兼容性表里的「Hooks」一行说的是 skill 里写的 hook 哪些 agent 能自己执行（Claude Code、Cline、Kiro CLI 标了支持，Codex、Cursor 不支持），不是由 `npx skills` 写入 hook 配置。
+- **跨 agent 的 hook 分发工具仍不成熟。** 助手查到 hook-factory（用 `hooks.config.ts` 写一份，编译成 Claude Code、Codex、Cursor、Gemini CLI、Goose 等各家配置，用法最像 `npx skills`，但只有 1 个 star，7 月后没更新）、agent-hooks-bridge（只管三家，npm 0.1.2，仓库地址 404）、Rune（只装自家 hook）。助手判断都谈不上成熟，不建议当底座。成熟可用的只有各家自己的 plugin 机制，但各管各家。
+- **mem0 的做法。** 一个 GitHub 仓库同时放 `.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`（Codex）、`.cursor-plugin/marketplace.json` 等多份 marketplace，三家都叫同一个 marketplace 名，安装命令几乎一样。共用逻辑在 `integrations/agent-plugin-core`，每个 plugin 目录带 `plugin-build.json`，构建时拷入共用代码，生成该家格式的 `hooks/hooks.json` 和一个把该家事件名翻译成统一生命周期的 adapter。各家能力不同，例如 Cursor 的 `beforeSubmitPrompt` 不能往提示里注入上下文。
+- **助手的方案总结（助手建议，用户未表态）。** 以 Edges 自己的 CLI 为主路径，参考 Spec Kit 的统一事件名加各家翻译；各家 plugin marketplace 只作补充。中央仓库里每个 hook 一个目录，放统一格式定义和共用脚本；一组 `edges hooks add/install/update/remove/list`：脚本拷进项目 `.edges/hooks/<name>/`，把带来源标记的条目合并进各家原生配置，写 lock 文件记 commit 和文件 hash，可重复执行、可卸载、不碰手写条目。推荐复制进项目而不是引用全局路径。同一中央仓库可顺手生成 Claude、Codex 的 plugin；Cursor 先只支持直接写 `.cursor/hooks.json`。注意：按最小公共子集设计再按家降级；Codex 的 hook 要用户审核信任；不要在 npm postinstall 里自动装 hook。助手提出可以按 grill 流程做成中文 html-plan，先定统一事件名和 lock 文件格式；对话到此没有用户回复。
+
+这一轮和上文 2026-10-20 的结论一致：hooks 没有跨家规范，现实做法是「一份源码、按每家格式各构建一份」。新增的是用户把诉求收窄为「中央仓库按 agent 定义、方便分发到不同项目」，并接受 plugin 机制作为分发方式。

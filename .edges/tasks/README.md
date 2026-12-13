@@ -84,6 +84,8 @@
 - [更新\_edges\_workspace\_viruspc\_子模块指针以跟上\_070](<backlog/2026-12-01--%E6%9B%B4%E6%96%B0-edges-workspace-viruspc-%E5%AD%90%E6%A8%A1%E5%9D%97%E6%8C%87%E9%92%88%E4%BB%A5%E8%B7%9F%E4%B8%8A-070/INDEX.md>) — 工作区 main 仍停在 2026\-11\-23 的 0.6.1 指针；用户已要求在大脑与版本号 PR 合入后单独更新 workspace 指针。
 - [把剩余主机上的\_edges\_升到\_090](<backlog/2026-12-02--%E6%8A%8A%E5%89%A9%E4%BD%99%E4%B8%BB%E6%9C%BA%E4%B8%8A%E7%9A%84-edges-%E5%8D%87%E5%88%B0-090/INDEX.md>) — 用户要求各主机 edges 升到 0.9.0；Grok Bot box 与 H52 已完成，Mac mini、minigtr、4070ts 在对话里没有完成回报。
 - [所有类型文件补充可选溯源字段langfuse\_来源主机\_idsessionid\_等](<backlog/2026-12-08--%E6%89%80%E6%9C%89%E7%B1%BB%E5%9E%8B%E6%96%87%E4%BB%B6%E8%A1%A5%E5%85%85%E5%8F%AF%E9%80%89%E6%BA%AF%E6%BA%90%E5%AD%97%E6%AE%B5Langfuse-%E6%9D%A5%E6%BA%90%E4%B8%BB%E6%9C%BA-idsessionId-%E7%AD%89/INDEX.md>) — 给笔记、记忆、任务卡、dream 复盘、例程产物等各类 edges 文件补一组可选溯源字段，让每个文件都能追溯到原始会话和 Langfuse 来源。
+- [放开\_edges\_dream\_对\_edges\_目录的限制让整个\_edges\_目录可自进化增改删](<backlog/2026-12-13--%E6%94%BE%E5%BC%80-edges-dream-%E5%AF%B9-edges-%E7%9B%AE%E5%BD%95%E7%9A%84%E9%99%90%E5%88%B6%E8%AE%A9%E6%95%B4%E4%B8%AA-edges-%E7%9B%AE%E5%BD%95%E5%8F%AF%E8%87%AA%E8%BF%9B%E5%8C%96%E5%A2%9E%E6%94%B9%E5%88%A0/INDEX.md>) — edges\-dream 目前的改进候选限制偏死，新建和删除都没有约定。放开整个 .edges/ 目录，允许增、改、删三类候选，统一走 PR 由人合并生效，只保留极简底线。
+- [复盘产物拆成模板化数据\_html\_展示降低\_review\_成本](<backlog/2026-12-13--%E5%A4%8D%E7%9B%98%E4%BA%A7%E7%89%A9%E6%8B%86%E6%88%90%E6%A8%A1%E6%9D%BF%E5%8C%96%E6%95%B0%E6%8D%AE-HTML-%E5%B1%95%E7%A4%BA%E9%99%8D%E4%BD%8E-review-%E6%88%90%E6%9C%AC/INDEX.md>) — 日复盘前期用纯 Markdown 快速跑通且好用，现在该打磨：后续把复盘产物拆成模板化结构数据加 HTML 展示，降低人工 review 成本、节省注意力。
 <!-- edges-entries-local:end -->
 
 <!-- edges-migrated-task-default:start -->
