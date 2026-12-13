@@ -1,13 +1,14 @@
 ---
 metadata:
   edges-type: task
-  edges-updated-at: '2026-12-13T11:39:13.686Z'
+  edges-updated-at: '2026-12-13T21:21:54.425Z'
   edges-title: 所有类型文件补充可选溯源字段（Langfuse 来源、主机 id、sessionId 等）
   edges-tasks-status: backlog
   edges-task-priority: high
 name: 所有类型文件补充可选溯源字段langfuse_来源主机_idsessionid_等
 description: 给笔记、记忆、任务卡、dream 复盘、例程产物等各类 edges 文件补一组可选溯源字段，让每个文件都能追溯到原始会话和 Langfuse 来源。
 ---
+
 **背景：**
 2026-12-08（Asia/Shanghai）用户在让助手合并最近几天的日复盘 PR 时，接着补了一句：「记录一个task，所有类型文件都补充可选字段：记录langfuse来源、主机id、sessionId 等，能追溯会原始会话信息和langfuse来源信息。」也就是说，用户想从一份笔记、记忆或任务卡出发，找到当初产生它的那次会话，以及它在 Langfuse 里对应的记录。用户只说了要记一张卡，没有展开具体字段名或实现方式。
 
@@ -38,3 +39,7 @@ description: 给笔记、记忆、任务卡、dream 复盘、例程产物等各�
 - [ ] 新写入的文件能通过这些字段找到原始会话和 Langfuse 来源。
 - [ ] 文档已说明这些字段的含义和填法。
 - [ ] （2026-12-13 补充）需要时，材料中的单个条目或要点可以记录自己的出处（session 或 Langfuse 记录等）；没记录的现有内容照常可用。
+
+**2026-12-14 补充（Asia/Shanghai）：** 用户再次要求记任务：「记录一个task，所有文件都应该补充edges source字段，记录来源」。助手核对后发现已有本卡，没有新建重复卡，并向用户确认是否把这次说法补进本卡；截至当日日复盘，用户还没有回应。
+- 字段名：这次用户点名溯源字段叫 **edges source**。此前卡上只举例了 Langfuse 来源、主机 id、sessionId 等，没有定名。
+- 强度：「应该补充」与卡上原来的「可选」不完全一样，是否由可选改为所有文件都应有，待用户确认；在确认前不改动本卡原有的「可选」约束。
