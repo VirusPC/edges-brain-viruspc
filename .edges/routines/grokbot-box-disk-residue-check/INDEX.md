@@ -1,12 +1,14 @@
 ---
 name: grokbot-box-disk-residue-check
 description: >-
-  每周一约 09:00（Asia/Shanghai，±30 分钟）按 box-disk-cleanup 扫描 grok-bot
+  每周一约 09:00（Asia/Shanghai，±30 分钟）按 agent-workspace-cleanup 扫描 grok-bot
   工作盘残留。只扫描不自动删除。仅当用量不低于 80%、可清理残留大约超过 5G、或主仓被工作副本撑得异常大时，在该对话提醒并等用户点头再删；健康则保持安静。
 ---
 # 日程
 
-这条 Grok Bot routine 何时跑。做法看 [box-disk-cleanup](../../skills/managed/box-disk-cleanup/SKILL.md)，这里不抄清理步骤。这不是跨厂商共用格式。
+这条 Grok Bot routine 何时跑。做法看 [agent-workspace-cleanup](../../../skills/managed/agent-workspace-cleanup/SKILL.md)，这里不抄清理步骤。这不是跨厂商共用格式。
+
+Grok Bot 的 `/workspace` 路径与保留清单参数见该 Skill 的 [references/tool-and-host-conventions.md](../../../skills/managed/agent-workspace-cleanup/references/tool-and-host-conventions.md)；例程调用只读扫描脚本时传 `--root /workspace`，主仓与缓存目录用 `--main-repo`、`--keep` 传。
 
 - cron: `0 9 * * 1`
 - timezone: Asia/Shanghai
@@ -14,7 +16,7 @@ description: >-
 - platform: Grok Bot routine
 - id: automation-1795778103641
 - owner: 记录员
-- skill: [box-disk-cleanup](../../skills/managed/box-disk-cleanup/SKILL.md)
+- skill: [agent-workspace-cleanup](../../../skills/managed/agent-workspace-cleanup/SKILL.md)
 
 每周一跑。
 
