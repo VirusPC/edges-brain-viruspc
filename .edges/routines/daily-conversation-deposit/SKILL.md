@@ -21,12 +21,13 @@ description: >-
 
 以三项输入调用 `edges-dream`：routine-name = `daily-conversation-deposit`，host = Grok Bot box，path = langfuse。`edges-dream` 经 `edges-observe` 的 Langfuse 后端按窗口拉取：窗口取「上次运行到本次运行」，首次取过去 24 小时（Asia/Shanghai）。原始痕迹落主机本地 `~/.local/share/edges/observe/langfuse/<拉取开始时刻>/`（含 `pull.json`），不进任何 git 仓库；不再写 `/workspace/daily-scan/`。同一窗口重复拉取产生新的拉取目录，不覆盖、不清理往期。
 
-本例程在自建 Langfuse v4.38.0（events_only）上已核对的拉取要点（通用契约以 `edges-observe` 的 pull-langfuse 参考为准）：
+本例程在自建 Langfuse（events_only；2026-10-29 起 v4.71.0，原 v4.38.0）上已核对的拉取要点（通用契约以 `edges-observe` 的 pull-langfuse 参考为准）：
 
 - 不要调用 `GET /api/public/traces`、`GET /api/public/observations/:id`、`GET /api/public/sessions`（该模式返回 404），只用 `GET /api/public/v2/observations`。
 - 凭据与地址只读环境变量：`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`，以及 `LANGFUSE_BASE_URL`（未设则用 `LANGFUSE_HOST`）。HTTP Basic，用户名是公钥，密码是私钥。去掉 base URL 末尾斜杠再接路径。
 - 字段组必须是 `fields=core,basic,io,metadata,trace_context`。I/O 组名是 `io`，不是 `input` 或 `output`。不带 `io` 时 input/output 不会出现。不要传 `parseIoAsJson=true`（会 400）；input/output 是原始字符串，分析时再解析。
 - 要根 / turn 级行，不要子 span。先按 `isRootObservation=true` 把窗口拉完。已知 turn 名包括 `Grok Bot Turn`、`Cursor Turn`，以及窗口里实际出现的 Codex / 云端 turn 名（例如 `Codex Turn`）。`name` 是精确匹配、一次一个；某个 turn 名没有标成根时，再按该 `name` 补拉，同样带时间边界。同一 observation `id` 只留一行。列表接口不能按 tags 过滤，设备信息在拉回的 metadata / `trace_context` 里看。
+- 公网入口在 Cloudflare 后面：请求要带明确的 `User-Agent`。2026-12-09 实测 Python `urllib` 默认 UA 被入口拦成 HTTP 403（同一 key 用 curl 返回 200），容易误判成鉴权失败；拿到 403 时先换 UA 重试一次，再按 `unauthorized` 记缺口。
 - 分页：响应里的 `meta.cursor` 有值时，原样作为下一次请求的 `cursor`，直到没有下一页。可以用较大的 `limit`（上限 1000）。不要只留第一页。
 - 落盘的 observations 按 `startTime` 升序。Cursor / Codex 云端有的行没有 I/O：这些行仍算窗口内覆盖，保留 metadata 与 sessionId 供「范围」写覆盖；没有足够可核对的正文（user/assistant 文本，或等价的已落内容）就不做沉淀候选，也不凭 metadata 编文件。
 
