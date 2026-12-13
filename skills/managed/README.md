@@ -6,6 +6,7 @@
 
 ## 索引
 
+- [agent-workspace-cleanup](agent-workspace-cleanup/SKILL.md) — 多 Agent 开发工作区（本机或云端沙箱）磁盘紧张、仓库体积异常膨胀、或要清理无用 worktree / 一次性克隆目录时使用。先分三类再判断安全，不碰主仓和还在用的目录；只读扫描脚本在 `scripts/residue-scan.py`，各工具与宿主的目录约定在 `references/tool-and-host-conventions.md`。
 - [html-plan](html-plan/SKILL.md) — 把实现计划写成一页可交互 HTML：论断树（why › what › how › where），每条论断配一个证据，决策点放在它改变的那条论断上。用户要计划、RFC 或动到多个文件的设计时使用。
 - [horizontal-vertical-research](horizontal-vertical-research/SKILL.md) — 当用户想要对某个产品、公司、技术概念或人物做一份完整的深度研究报告时使用。采用横纵分析法：纵向还原发展史与决策逻辑，横向对比竞品与生态位。
 - [learn-repo](learn-repo/SKILL.md) — 当用户想长期学习、精读某个外部代码仓库，并把它关联进 teaching 教学工作区时使用。以 git submodule 挂到对应主题的 `repos/` 下，并在 RESOURCES.md 登记。
