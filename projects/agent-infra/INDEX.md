@@ -15,4 +15,5 @@ Agent 基础设施专项工作区：记录支撑 Agent 运行的底层设施，�
 ## 本层内容
 
 - [notes](<notes/README.md>) — 笔记内容叶子的组织清单。
+- [tasks/README.md](<tasks/README.md>) — Task board
 <!-- edges-entries-local:end -->
