@@ -38,6 +38,7 @@
 
 - [Work 调用 Finder 失败](<_eval_agent_desktop/2026-11-14--work-finder-open-failed.md>)
 - [Manus 不支持历史会话回滚](<_eval_agent_desktop/2026-12-14--manus-no-session-rollback.md>)
+- [Manus Flex 不支持接入国内模型](<_eval_agent_desktop/2026-12-14--manus-flex-no-cn-models.md>)
 
 ## _eval_ai_product
 
