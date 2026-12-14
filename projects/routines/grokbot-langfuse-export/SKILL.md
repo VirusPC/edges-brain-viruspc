@@ -72,9 +72,12 @@ description: >-
 
 ## 去重与失败
 
-- 去重：box 本地 cursor + 稳定 traceId（`grokbot:<botId>:<turnPos>`）。`turnPos` 是该 bot 全量时间线上的位置，所以 staging 必须是全量历史。
+- 去重：box 本地 cursor + 稳定 traceId（`grokbot:<botId>:<turnPos>`）。`turnPos` 是该 bot 全量时间线上的位置，所以 staging 必须是全量历史。同一分钟、同一 user 文本（前 500 字）的重复行只占一个位置；首次出现的副本没有 assistant 回复而后续重复副本有回复时，保留原位置，采用带回复副本的 `assistantText` 并合并 tool 名（`dedupeTurns`）。
 - 首次：只回填过去 24 小时。
-- 失败：只推进写成功的 cursor；失败批次及之后不推进，留给后续运行。
+- 导出锁：非 dry-run 先用 `wx` 独占创建 `<cursorFile>.lock`（记录 `pid`、`started_at`、`host`）。锁内 pid 仍存活且锁龄小于 `--lock-stale-minutes`（默认 120）时报错退出（退出码 3，不写任何内容）；否则视为过期锁，删除后重新获取。正常结束与异常退出都会释放本进程持有的锁。
+- 写前查重：默认开启（`--skip-existing`，`--no-skip-existing` 关闭）。每批写入前用 `traceExists` 调 `GET /api/public/v2/observations?traceId=<id>&limit=1&fields=core` 查 Langfuse：已存在的 turn 不写入，计入 `summary.turns_skipped_existing` 并打日志，cursor 照常推进。有凭证的 `--dry-run` 同样查询，每行输出 `exists_in_langfuse`（`true` / `false`；无凭证或未开启为 `null`）。查询抛错记 `kind: "precheck"`，该批次不写入并停止该 bot。
+- 时间线偏移保护：已有 cursor（`next_turn_pos > 0` 且非 `--force-reexport`）会校验 `full[next_turn_pos - 1]` 存在，且分钟时间等于 `last_user_ts`、内容指纹等于 `last_turn_key`（`turnKey`，cursor 推进时一并记录）。不一致记 `kind: "timeline_shift"`，该 bot 不写入、不推进 cursor，其余 bot 照常。
+- 失败：只推进已写入（或已存在而跳过）的 cursor；失败批次及之后不推进，留给后续运行。结构化失败（`kind`、`message`、`code`、`data`（截断 4000 字）、`from_turn_pos`、`to_turn_pos`、`turn_count`、`at`）同时写入 stdout `summary.failures` 与 cursor 的 `last_summary.failures`，退出码为 1。
 
 ## 校验
 

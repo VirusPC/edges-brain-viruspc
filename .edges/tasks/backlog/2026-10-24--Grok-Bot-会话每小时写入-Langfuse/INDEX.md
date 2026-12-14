@@ -33,3 +33,7 @@ Grok Bot 的会话按小时定时写入 Langfuse，时间线按真实发生时�
 - cursor 文件只在 box 本地；重复跑不重复造 trace
 - Langfuse 能按 `device:grokbot` / `bot:<名>` 筛到，observation 时间为分钟整点
 - 小时 routine 创建后可按 `.edges/routines/grokbot-langfuse-export/INDEX.md`（`0 * * * *` Asia/Shanghai）挂上本 skill（routine 创建本身是后续一步）
+
+**进展：**
+- 2026-12-14：例程从 turn 2938 起两次报 OTLP `Conflict`（HTTP 409），同次运行其它 bot 照常写入；19:19（Asia/Shanghai）那次运行用原代码写入成功，2938–2951 各一条 trace、无重复。服务端日志未取到，409 来源未钉死；Langfuse v4.71 的 OTEL 写入路径本身不返回 409。旧代码丢弃 `failures`，原始响应体没有留下。
+- 同日修复导出（分支 `fix/grokbot-langfuse-409`）：`last_summary` 保留结构化失败；导出锁；写前按 traceId 查 Langfuse 跳过已有；`timeline_shift` 保护；去重保留首个位置、采用带回复的重复副本。2938 已按旧逻辑写成空回复，同 id 不重灌。

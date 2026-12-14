@@ -8,12 +8,15 @@
 |---|---|---|
 | `vendor/cursor-observability-plugin/` | 官方插件，git submodule，钉在 `a36d39a7` | 复用它的 `emitTurn`、确定性 id、密钥遮罩，不自己写 Langfuse 写入逻辑 |
 | `adapter/stage-from-search-index.mjs` | 从 `search-index.db` 的 `messages` 导出全量对话到 staging `<botId>.jsonl`（Cursor 插件行形状；user 行带 `_ts`） | 默认增量源适配器；源能力对比与 staging 形状见 [SKILL.md](SKILL.md)；本环境取舍见笔记 |
-| `adapter/read-grokbot-transcripts.mjs` | 读 staging / daily-scan JSONL，切成轮次：分钟时间戳、可见文本、tool 名、3 小时 session 规则、`turnPos` 编号 | 插件只懂 Cursor 的 hook 事件，不懂 Grok Bot 对话格式 |
+| `adapter/read-grokbot-transcripts.mjs` | 读 staging / daily-scan JSONL，切成轮次：分钟时间戳、可见文本、tool 名、3 小时 session 规则、`dedupeTurns` 去重、`turnKey` 指纹、`turnPos` 编号 | 插件只懂 Cursor 的 hook 事件，不懂 Grok Bot 对话格式 |
 | `adapter/to-plugin-turn.mjs` | 轮次转成插件自己的 `Turn` 和 `Config` | 通过插件已有字段设 traceId 种子、sessionId、tags、userId、`grokbot.*` metadata，避免改插件 |
 | `adapter/rename-cursor-to-grokbot.mjs` | SpanProcessor 包装：`Cursor Turn` 改 `Grok Bot Turn`，去掉 `cursor` tag，`cursor.*` metadata 改 `grokbot.*` | 这三处在插件里写死，Config / Turn 改不了 |
 | `adapter/instrumentation-with-rename.mjs` | 照抄插件 `setupInstrumentation`（约 30 行），在 Langfuse 处理器外套一层上面的改名处理器，`service.name=grok-bot`，dry-run 用内存 exporter | 插件在函数内部 new 处理器和 exporter，没有挂钩，只能复制一份再插入改名 |
-| `adapter/export-cli.mjs` | 入口：读 cursor、首次只回填 24 小时、分批调 `emitTurn` 并 flush、失败批次不推进 cursor、输出 JSON summary | 增量导出与去重 |
-| `package.json` | `npm run stage` / `npm run export`；依赖版本按插件 `pnpm-lock.yaml` 精确钉住 | 用 `tsx` 直接 import 插件 TS 源 |
+| `adapter/export-lock.mjs` | `acquireLock`：用 `wx` 独占创建 `<cursorFile>.lock`（记录 pid、started_at、host），活锁未过期拒绝、死锁或超期接管，退出时仅释放自己的锁 | 防止并发运行重复写入同一 turn |
+| `adapter/langfuse-existing.mjs` | `traceExists`：`GET /api/public/v2/observations?traceId=…&limit=1&fields=core` 查询 trace 是否已在 Langfuse | Langfuse v4 不去重同 id 写入，写前先查 |
+| `adapter/export-cli.mjs` | 入口：读 cursor、时间线偏移校验、写前查已有 trace、首次只回填 24 小时、分批调 `emitTurn` 并 flush、失败批次不推进 cursor、结构化失败存入 `last_summary`、输出 JSON summary | 增量导出、去重与失败留痕 |
+| `adapter/*.test.mjs` | `node:test` 单元测试：去重与 `turnKey`、导出锁、`traceExists` | `npm test` 本地校验 |
+| `package.json` | `npm run stage` / `npm run export` / `npm test`；依赖版本按插件 `pnpm-lock.yaml` 精确钉住 | 用 `tsx` 直接 import 插件 TS 源 |
 | `evaluations/` | 对照实验与重测记录（频率与用量等） | 用实测支撑日程取舍；方法与历次报告见 [evaluations/](evaluations/) |
 
 
@@ -38,10 +41,13 @@ cd projects/routines/grokbot-langfuse-export && npm ci
 ```bash
 npm run -s stage                       # 写 /workspace/langfuse-export-staging/<botId>.jsonl
 npm run -s export -- --source staging  # 需要 LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY
-npm run -s export -- --source staging --dry-run --dump-spans   # 不发网络、不写 cursor
+npm run -s export -- --source staging --dry-run --dump-spans   # 不写 Langfuse、不写 cursor
+npm test                               # node --test adapter/*.test.mjs
 ```
 
-`export` 参数：`--source staging|daily-scan`、`--staging-dir`、`--daily-scan`、`--agents-dir`、`--cursor-file`、`--host`、`--backfill-hours 24`、`--batch-size 20`、`--max-turns N`、`--bot <id|名>`（可重复）、`--dry-run`、`--dump-spans`、`--force-reexport`。有失败时退出码为 1。
+`export` 参数：`--source staging|daily-scan`、`--staging-dir`、`--daily-scan`、`--agents-dir`、`--cursor-file`、`--host`、`--backfill-hours 24`、`--batch-size 20`、`--max-turns N`、`--bot <id|名>`（可重复）、`--dry-run`、`--dump-spans`、`--force-reexport`、`--lock-stale-minutes 120`、`--skip-existing`（默认开）/ `--no-skip-existing`。
+
+退出码：0 成功；1 有失败（`timeline_shift` / `precheck` / `export` / `shutdown`，结构化详情见 stdout `summary.failures` 与 cursor 的 `last_summary.failures`）；2 参数或凭证缺失；3 已有未过期的活跃导出锁。规则详见 [SKILL.md § 去重与失败](SKILL.md#去重与失败)。
 
 Langfuse `environment`：读 `LANGFUSE_TRACING_ENVIRONMENT`，未设或空白时回退 `grok-bot`（避免 Langfuse 静默落成 environment=`default`）。stdout summary 含 `environment` 字段。设备筛选用 tag `device:grokbot`，不进 environment。本机各 Agent 用 `*-local`、云端用 `*-cloud`。这些 skill 现随 `@viruspc/edges` 从框架仓 `packages/skills/` 分发：主入口 [edges-observe](https://github.com/VirusPC/edges/blob/main/packages/skills/edges-observe/SKILL.md)，本机步骤在 [edges-observe 的 local-agent 参考](https://github.com/VirusPC/edges/blob/main/packages/skills/edges-observe/references/local-agent.md)。
 
