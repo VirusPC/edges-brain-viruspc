@@ -37,6 +37,7 @@
 - [Work 附件不可读](<_eval_agent_desktop/2026-11-14--work-attachment-unavailable.md>)
 
 - [Work 调用 Finder 失败](<_eval_agent_desktop/2026-11-14--work-finder-open-failed.md>)
+- [Manus 不支持历史会话回滚](<_eval_agent_desktop/2026-12-14--manus-no-session-rollback.md>)
 
 ## _eval_ai_product
 
