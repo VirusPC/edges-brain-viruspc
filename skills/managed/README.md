@@ -17,4 +17,4 @@
 - [weekly-ai-blogs-digest](weekly-ai-blogs-digest/SKILL.md) — 汇总一段时间内的 AI / AI Coding 进展。按准备、清洗、总结三阶段写入数据仓库，产出到 summary/；发布收尾在 `references/publish/`。具体 URL 由 routine 给出。阶段入口在 `references/`。
 - [langfuse-memory-ask-audit](langfuse-memory-ask-audit/SKILL.md) — 从自建 Langfuse 抽取 `edges-memory-ask` 相关 traces 的真实工具执行链，汇总启发式模式，并可写入/更新观测用 Dataset。
 - [llm-arena-marked-chart](llm-arena-marked-chart/SKILL.md) — 当需要把 LLM Arena（或同类）排行榜画成带红圈/NEW 标注的 SVG 与 PNG 时使用。输入 Arena JSON 或显式模型名，输出矢量源和导出图。
-- [grill-plan-publish](grill-plan-publish/SKILL.md) — 要把方案或任务按固定流程细化时使用：先检索记忆，再按轮 grill，适时调研，每轮做成中文 html-plan 并发布 artifacts 链接，每轮决定先写入 ADR 和术语表。
+- [grill-plan-and-publish](grill-plan-and-publish/SKILL.md) — 要把方案或任务按固定流程细化时使用：先检索记忆，再按轮 grill，适时调研，每轮做成中文 html-plan 并发布 artifacts 链接，每轮决定先写入 ADR 和术语表。

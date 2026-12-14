@@ -1,9 +1,9 @@
 ---
-name: grill-plan-publish
+name: grill-plan-and-publish
 description: 要把一个方案或任务按固定流程细化时使用：先检索记忆，再按轮 grill，适时调研，每轮问题和建议做成中文 html-plan 并发布 artifacts 链接，每轮决定先写入 ADR 和术语表再进入下一轮或开工。
 ---
 
-# grill-plan-publish
+# grill-plan-and-publish
 
 本 skill 把「检索记忆 → 按轮 grill → 适时调研 → 中文 html-plan → 发布 → 落文档」的固定流程收成一个入口，按下面顺序执行。
 
