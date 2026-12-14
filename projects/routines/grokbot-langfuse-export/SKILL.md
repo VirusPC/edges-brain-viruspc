@@ -78,6 +78,7 @@ description: >-
 - 写前查重：默认开启（`--skip-existing`，`--no-skip-existing` 关闭）。每批写入前用 `traceExists` 调 `GET /api/public/v2/observations?traceId=<id>&limit=1&fields=core` 查 Langfuse：已存在的 turn 不写入，计入 `summary.turns_skipped_existing` 并打日志，cursor 照常推进。有凭证的 `--dry-run` 同样查询，每行输出 `exists_in_langfuse`（`true` / `false`；无凭证或未开启为 `null`）。查询抛错记 `kind: "precheck"`，该批次不写入并停止该 bot。
 - 时间线偏移保护：已有 cursor（`next_turn_pos > 0` 且非 `--force-reexport`）会校验 `full[next_turn_pos - 1]` 存在，且分钟时间等于 `last_user_ts`、内容指纹等于 `last_turn_key`（`turnKey`，cursor 推进时一并记录）。不一致记 `kind: "timeline_shift"`，该 bot 不写入、不推进 cursor，其余 bot 照常。
 - 失败：只推进已写入（或已存在而跳过）的 cursor；失败批次及之后不推进，留给后续运行。结构化失败（`kind`、`message`、`code`、`data`（截断 4000 字）、`from_turn_pos`、`to_turn_pos`、`turn_count`、`at`）同时写入 stdout `summary.failures` 与 cursor 的 `last_summary.failures`，退出码为 1。
+- 失败诊断与日志：非 dry-run 在创建 exporter 前安装 HTTP 捕获；`precheck` / `export` / `shutdown` 失败额外带 `trace_ids`（shutdown 无）、`http_responses`（优先 status ≥ 400，最多 10 条，含全部响应头与 body 前 4000 字）、`request_ids`（`cf-ray`、`x-request-id` 等）和 `diagnostics`（`GET /api/public/health` + 空 `{"resourceSpans":[]}` POST，不写数据、不泄露密钥）。每条失败同时追加一行 JSON 到 `<cursorFile 目录>/grokbot-export-failures.jsonl`（`--failure-log` 可指定，dry-run 不写），避免后续成功运行覆盖 `last_summary` 后丢历史。看 `server` / `cf-ray` 判断应答层：Cloudflare Error 1001（DNS 解析错误）也返回 409、body 含 `Error 1001`，并非 Langfuse 冲突。
 
 ## 校验
 

@@ -8,7 +8,9 @@ import { parseArgs } from "node:util";
 import { setGlobalErrorHandler } from "@opentelemetry/core";
 
 import { emitTurn, traceIdForTurn } from "../vendor/cursor-observability-plugin/src/trace.ts";
+import { probeOnFailure } from "./failure-diagnostics.mjs";
 import { acquireLock } from "./export-lock.mjs";
+import { installHttpCapture } from "./http-capture.mjs";
 import { setupInstrumentation } from "./instrumentation-with-rename.mjs";
 import { traceExists } from "./langfuse-existing.mjs";
 import { assignSessions, collectTurns, loadAgents, minuteIso, turnKey } from "./read-grokbot-transcripts.mjs";
@@ -30,6 +32,7 @@ const { values: a } = parseArgs({
     "daily-scan": { type: "string", default: DEFAULTS.dailyScan },
     "agents-dir": { type: "string", default: DEFAULTS.agentsDir },
     "cursor-file": { type: "string", default: DEFAULTS.cursorFile },
+    "failure-log": { type: "string" },
     host: { type: "string" },
     "backfill-hours": { type: "string", default: "24" },
     "batch-size": { type: "string", default: "20" },
@@ -83,6 +86,42 @@ function batchFailure(kind, agent, batch, rawErrors) {
   return failure;
 }
 
+const REQUEST_ID_HEADERS = ["cf-ray", "x-request-id", "x-amzn-requestid", "x-langfuse-request-id"];
+
+function batchTraceIds(base, sessions, batch) {
+  return batch.map((t) => traceIdForTurn(pluginConfig(base, t), sessions.get(t.turnPos), t.turnPos));
+}
+
+function extractRequestIds(httpResponses) {
+  const ids = {};
+  for (const res of httpResponses) {
+    for (const name of REQUEST_ID_HEADERS) {
+      const value = res.headers?.[name];
+      if (value !== undefined && ids[name] === undefined) ids[name] = value;
+    }
+  }
+  return ids;
+}
+
+async function enrichHttpFailure(failure, { base, capture, captureMark, traceIds }) {
+  const captured = capture ? capture.responsesSince(captureMark) : [];
+  const errors = captured.filter((r) => typeof r.status === "number" && r.status >= 400);
+  const httpResponses = (errors.length ? errors : captured).slice(0, 10);
+  if (traceIds) failure.trace_ids = traceIds;
+  failure.http_responses = httpResponses;
+  failure.request_ids = extractRequestIds(httpResponses);
+  try {
+    failure.diagnostics = await probeOnFailure({
+      baseUrl: base.baseUrl,
+      publicKey: base.publicKey,
+      secretKey: base.secretKey,
+    });
+  } catch (err) {
+    failure.diagnostics = { error: err instanceof Error ? err.message : String(err) };
+  }
+  return failure;
+}
+
 function timelineShift(full, nextPos, state) {
   const prev = full[nextPos - 1];
   const expected = { user_ts: state.last_user_ts ?? null, turn_key: state.last_turn_key ?? null };
@@ -131,6 +170,14 @@ if (!dryRun && !lock) process.exit(3);
 process.on("exit", () => lock?.release());
 
 const summary = { bots_seen: 0, turns_candidates: 0, turns_written: 0, turns_skipped_cursor: 0, turns_skipped_existing: 0, failures: [], dry_run: dryRun, host: base.baseUrl, environment: base.environment, source };
+const failureLog = a["failure-log"] || path.join(path.dirname(cursorFile), "grokbot-export-failures.jsonl");
+const recordFailure = (failure) => {
+  summary.failures.push(failure);
+  if (!dryRun) {
+    fs.mkdirSync(path.dirname(failureLog), { recursive: true });
+    fs.appendFileSync(failureLog, `${JSON.stringify(failure)}\n`);
+  }
+};
 const maxTurns = Number(a["max-turns"]);
 const batchSize = Math.max(1, Number(a["batch-size"]));
 const precheckExisting = a["skip-existing"] && !a["no-skip-existing"] && Boolean(base.publicKey && base.secretKey);
@@ -143,7 +190,9 @@ try {
 
   const exportErrors = [];
   setGlobalErrorHandler((err) => exportErrors.push(errorInfo(err)));
+  const httpCapture = dryRun ? null : installHttpCapture();
   const inst = setupInstrumentation({ public_key: base.publicKey, secret_key: base.secretKey, base_url: base.baseUrl, environment: base.environment }, { dryRun });
+  const capture = inst.httpCapture ?? httpCapture;
 
   for (const agent of agents) {
     const full = byBot.get(agent.botId) ?? [];
@@ -164,7 +213,7 @@ try {
           message: `timeline shift at pos ${nextPos - 1} (${shift.reason})`,
           at: now.toISOString(),
         };
-        summary.failures.push(failure);
+        recordFailure(failure);
         log(`  FAIL ${agent.displayName} (${agent.botId.slice(0, 8)}…): ${failure.message}, expected ${JSON.stringify(shift.expected)}, found ${JSON.stringify(shift.found)}; skipping bot`);
         continue;
       }
@@ -180,6 +229,7 @@ try {
     let advancedTo = nextPos;
     for (let i = 0; i < pending.length; i += batchSize) {
       const batch = pending.slice(i, i + batchSize);
+      const captureMark = capture?.mark() ?? 0;
       const errBefore = exportErrors.length;
       const spanBefore = inst.collected?.length ?? 0;
       const existsByPos = new Map();
@@ -202,7 +252,10 @@ try {
           exportErrors.push(errorInfo(err));
         }
         if (exportErrors.length > errBefore) {
-          summary.failures.push(batchFailure("precheck", agent, batch, exportErrors.slice(errBefore)));
+          const failure = await enrichHttpFailure(batchFailure("precheck", agent, batch, exportErrors.slice(errBefore)), {
+            base, capture, captureMark, traceIds: batchTraceIds(base, sessions, batch),
+          });
+          recordFailure(failure);
           log(`  FAIL precheck batch at pos ${batch[0].turnPos}: ${exportErrors.at(-1).message}`);
           break; // cannot rule out duplicates — do not emit, leave cursor before this batch
         }
@@ -218,7 +271,10 @@ try {
           exportErrors.push(errorInfo(err));
         }
         if (exportErrors.length > errBefore) {
-          summary.failures.push(batchFailure("export", agent, batch, exportErrors.slice(errBefore)));
+          const failure = await enrichHttpFailure(batchFailure("export", agent, batch, exportErrors.slice(errBefore)), {
+            base, capture, captureMark, traceIds: batchTraceIds(base, sessions, batch),
+          });
+          recordFailure(failure);
           log(`  FAIL batch at pos ${batch[0].turnPos}: ${exportErrors[errBefore].message}`);
           break; // leave the rest for next hour
         }
@@ -260,6 +316,7 @@ try {
     }
   }
 
+  const shutdownMark = capture?.mark() ?? 0;
   const errBeforeShutdown = exportErrors.length;
   try {
     await inst.shutdown();
@@ -267,7 +324,11 @@ try {
     exportErrors.push(errorInfo(err));
   }
   if (exportErrors.length > errBeforeShutdown) {
-    summary.failures.push({ kind: "shutdown", at: new Date().toISOString(), ...uniqueErrors(exportErrors.slice(errBeforeShutdown))[0] });
+    const failure = await enrichHttpFailure(
+      { kind: "shutdown", at: new Date().toISOString(), ...uniqueErrors(exportErrors.slice(errBeforeShutdown))[0] },
+      { base, capture, captureMark: shutdownMark },
+    );
+    recordFailure(failure);
   }
 
   cursor.initialized_at ??= now.toISOString();
