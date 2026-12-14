@@ -1,6 +1,6 @@
 ---
 name: grill-plan-and-publish
-description: 要把一个方案或任务按固定流程细化时使用：先检索记忆，再按轮 grill，适时调研，每轮问题和建议做成中文 html-plan 并发布 artifacts 链接，每轮决定先写入 ADR 和术语表再进入下一轮或开工。
+description: 当用户要先把一个方案或任务细化清楚再动手时使用，例如说「先 grill 一下」「出个方案」「细化这个任务」。按顺序做：先检索记忆，再按轮 grill，适时调研；每轮的问题和建议做成中文 html-plan 并发布链接；每轮的决定先写进 ADR 和术语表，再进入下一轮或开工。
 ---
 
 # grill-plan-and-publish
