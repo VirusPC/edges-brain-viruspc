@@ -1,12 +1,12 @@
 ---
 metadata:
   edges-type: task
-  edges-updated-at: '2026-12-15T04:33:56.927Z'
+  edges-updated-at: '2026-12-15T06:10:00.000Z'
   edges-title: 阅读《2026年最值得推荐的12篇Agent Engineering顶会论文》
   edges-tasks-status: backlog
   edges-task-priority: none
 name: 阅读2026年最值得推荐的12篇agent_engineering顶会论文
-description: 把知乎文章《2026年最值得推荐的12篇Agent Engineering顶会论文》作为待阅读材料记下来，供之后阅读。
+description: 把知乎文章《2026年最值得推荐的12篇Agent Engineering顶会论文》和补充的 Harness² 论文作为待阅读材料记下来，供之后阅读。
 ---
 **背景：**
 2026-12-15 12:30（北京时间），peng cheng 发来知乎文章链接 https://zhuanlan.zhihu.com/p/2108513547810620451 ，接着说「记录任务」，随后更正为「阅读任务」。
@@ -30,8 +30,13 @@ description: 把知乎文章《2026年最值得推荐的12篇Agent Engineering�
   11. REAP（ASE 2026）
   12. Meta-Harness: End-to-End Optimization of Model Harnesses（COLM 2026）
 
+补充阅读：同日 14:08（北京时间），peng cheng 问到 Harness 2 是否顶会论文，随后说「顺便补充进去吧」。
+- 论文：Harness²: Recursive Agent Harnessing for an Open World，https://arxiv.org/abs/2610.14224
+- 作者单位：Google Cloud AI Research；代码 https://github.com/google-research/harness2
+- 状态：2026-10-09 发布的 arXiv 预印本，截至 2026-12-15 未查到顶会录用信息；实验以 Meta-Harness 为对比基线。
+
 **目标：**
-把这篇作为待阅读材料记下来，供之后阅读。
+把这篇文章和补充的 Harness² 论文作为待阅读材料记下来，供之后阅读。
 
 **用户前提：**
 - 只记为阅读任务。
