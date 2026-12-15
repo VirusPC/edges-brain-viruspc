@@ -18,3 +18,5 @@
 - [langfuse-memory-ask-audit](langfuse-memory-ask-audit/SKILL.md) — 从自建 Langfuse 抽取 `edges-memory-ask` 相关 traces 的真实工具执行链，汇总启发式模式，并可写入/更新观测用 Dataset。
 - [llm-arena-marked-chart](llm-arena-marked-chart/SKILL.md) — 当需要把 LLM Arena（或同类）排行榜画成带红圈/NEW 标注的 SVG 与 PNG 时使用。输入 Arena JSON 或显式模型名，输出矢量源和导出图。
 - [grill-plan-and-publish](grill-plan-and-publish/SKILL.md) — 当用户要先把一个方案或任务细化清楚再动手时使用，例如说「先 grill 一下」「出个方案」「细化这个任务」。按顺序做：先检索记忆，再按轮 grill，适时调研；每轮的问题和建议做成中文 html-plan 并发布链接；每轮的决定先写进 ADR 和术语表，再进入下一轮或开工。
+- [unstructured-text-audit](unstructured-text-audit/SKILL.md) — 当用户要审计或精简仓库里面向 agent 的非结构化文字时使用，例如 AGENTS.md、skills、rules、架构或规格文档。按盘点分类、删减并强制执行、盲测消融 eval、汇报并删除四步做，提示词原文可直接复制。
+- [correct](correct/SKILL.md) — 当操作者反复纠正 agent 同一个错误，或想用 `/correct` 让 agent 反思自己的错误并把检查固化下来时使用。按架构、类型、lint、测试的顺序逐级修，每条检查都要在真实的过往错误上证明会失败。
