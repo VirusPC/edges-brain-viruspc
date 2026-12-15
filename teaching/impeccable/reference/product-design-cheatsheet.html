@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两份文件速查 · Impeccable 的 PRODUCT.md 和 DESIGN.md</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="page">
+<nav class="crumbs">
+  <a href="../index.html">目录</a>
+  <a href="../lessons/0001-product-and-design-md.html">第 1 课 · 两份文件各管什么</a>
+  <a href="product-design-cheatsheet.html" aria-current="page">两份文件速查</a>
+</nav>
+
+<h1>两份文件速查</h1>
+<p class="subtitle">一页纸看完 PRODUCT.md 和 DESIGN.md 的分工，以及新项目的生成顺序。依据本机已安装的 Impeccable 4.3.1。</p>
+
+<div class="cards">
+  <div class="card">
+    <h3>一句话</h3>
+    <p>PRODUCT.md 记产品是什么，DESIGN.md 记产品长什么样。新项目先写 PRODUCT.md，做出第一版界面之后，再根据做出来的样子写 DESIGN.md。</p>
+  </div>
+  <div class="card">
+    <h3>原文分工</h3>
+    <p><em>PRODUCT.md owns product truth. DESIGN.md owns durable visual decisions.</em> 另外，每个页面自己的策略放在它的 surface brief（页面说明）里。</p>
+  </div>
+</div>
+
+<h2>两份文件对照</h2>
+<div class="cards">
+  <div class="card">
+    <h3>PRODUCT.md</h3>
+    <p><strong>记什么：</strong>长期不变的产品事实：用户、要完成的事、目的、怎样算成功、定位、使用场景、功能与约束、平台、证据、品牌承诺，以及三到五条产品原则。</p>
+    <p><strong>不放什么：</strong>视觉世界、配色、字体、组件、页面构思；编造的评价、价格、基准数据。</p>
+    <p><strong>谁来写：</strong><code>/impeccable init</code></p>
+    <p><strong>格式：</strong>Impeccable 自己的模板，带 <code>impeccable:product-schema</code> 标记。</p>
+    <p><strong>位置：</strong>项目根目录。</p>
+  </div>
+  <div class="card">
+    <h3>DESIGN.md</h3>
+    <p><strong>记什么：</strong>当前的视觉设计系统：颜色、字体、布局、层次、形状、组件、该做与不该做。</p>
+    <p><strong>不放什么：</strong>PRODUCT.md 里已有的产品内容。</p>
+    <p><strong>谁来写：</strong><code>/impeccable document</code></p>
+    <p><strong>格式：</strong>Google 的 DESIGN.md 格式：可选的 YAML 设计变量头，加最多八个固定顺序的小节。</p>
+    <p><strong>位置：</strong>项目根目录；scan 模式还会写 <code>.impeccable/design.json</code>。</p>
+  </div>
+</div>
+
+<h2>新项目的生成顺序</h2>
+<ol class="flow">
+  <li><span class="step-title">init 写 PRODUCT.md</span>先看项目，再访谈你。不写 DESIGN.md，不问审美方向、颜色、字体或风格。</li>
+  <li><span class="step-title">new-work 定视觉方向并做出第一版界面</span>PRODUCT.md 缺失时先完成 init。选定的方向记在页面说明里。</li>
+  <li><span class="step-title">收尾时 document 写 DESIGN.md</span>根据已经做出来的样子写。新视觉世界交付时没有 DESIGN.md，仍然算没做完。</li>
+</ol>
+
+<h2>document 的两种模式</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>模式</th><th>什么时候用</th><th>做什么</th></tr></thead>
+<tbody>
+<tr><td>scan 模式（默认）</td><td>项目里有设计变量、组件或渲染出来的页面</td><td>从代码里提取，再请你确认描述性的说法，写出带设计变量的 DESIGN.md</td></tr>
+<tr><td>seed 模式</td><td>项目还没实现，又想先有一份 DESIGN.md</td><td>先确保有 PRODUCT.md，和你一起选定视觉方向，写一份带 SEED 标记的方向草稿，不开始实现。有了代码以后重跑 <code>/impeccable document</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>别混淆</h2>
+<ul>
+  <li>没有 DESIGN.md，不等于项目是全新的。代码里已有统一外观时，应当记录它，而不是另发明一套。</li>
+  <li>init 结束时，不会仅仅因为缺 DESIGN.md 就提议写它。</li>
+  <li>已经有 DESIGN.md 时，document 不会悄悄覆盖，而是先给你看，再问是刷新、覆盖还是合并。</li>
+</ul>
+
+<p>回到 <a href="../lessons/0001-product-and-design-md.html">第 1 课</a></p>
+
+<footer class="foot">
+  压缩自本机已安装的 Impeccable 4.3.1 的 init.md、document.md 和 new-work.md，对照上游 <a href="https://github.com/pbakaus/impeccable">pbakaus/impeccable</a>。
+</footer>
+</main>
+</body>
+</html>
