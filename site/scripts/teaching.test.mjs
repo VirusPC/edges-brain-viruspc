@@ -16,12 +16,13 @@ const root = defaultRepoRoot();
 const catalog = buildTeachingCatalog(root);
 const base = '/edges-brain-viruspc/';
 
-test('twelve topics follow the public index and do not invent progress', () => {
+test('thirteen topics follow the public index and do not invent progress', () => {
   assert.deepEqual(catalog.topics.map((topic) => topic.id), [
     'dsh-coding-agent-course',
     'agent-evals',
     'always-on-agents',
     'super-agent',
+    'impeccable',
     'changelog',
     'cloud-coding-agent',
     'crewai',

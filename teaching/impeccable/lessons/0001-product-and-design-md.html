@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · PRODUCT.md 和 DESIGN.md 各管什么，先写哪一份</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main class="page">
+<nav class="crumbs">
+  <a href="../index.html">目录</a>
+  <a href="0001-product-and-design-md.html" aria-current="page">第 1 课 · 两份文件各管什么</a>
+  <a href="../reference/product-design-cheatsheet.html">两份文件速查</a>
+</nav>
+
+<h1>PRODUCT.md 和 DESIGN.md 各管什么，先写哪一份</h1>
+<p class="subtitle">从头设计一个产品时，Impeccable 用两份文件分别记下产品原则和视觉原则。这一课讲清两份文件的分工，以及它们生成的先后顺序。</p>
+<p class="meta">第 1 课 · 约 8 分钟 · 主来源：本机已安装的 Impeccable 4.3.1（init、document、new-work 三份说明），对照 <a href="https://github.com/pbakaus/impeccable">pbakaus/impeccable</a></p>
+
+<div class="box win">
+  <span class="box-title">学完这一课，你能做到</span>
+  <p>说清 PRODUCT.md 记什么、DESIGN.md 记什么。说出一个新项目从头开始时的顺序：先用 init 写 PRODUCT.md，再和你一起定视觉方向、做出第一版界面，最后由 document 根据做出来的样子写 DESIGN.md。还能说出项目还没有代码时，怎样用 seed 模式先留一份方向草稿。</p>
+</div>
+
+<h2>为什么要分成两份文件</h2>
+<p>Impeccable 是一个给编码 Agent 用的设计 skill。它把「这个产品是什么」和「这个产品长什么样」分开记录，各放在一份文件里。new-work 的说明开头就是这样分工的：<em>PRODUCT.md owns product truth. DESIGN.md owns durable visual decisions.</em> 意思是，PRODUCT.md 负责产品事实，DESIGN.md 负责长期有效的视觉决定。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/new-work.md">new-work.md（4.3.1）开头</a></p>
+<p>分成两份的好处是，产品没变、只换外观的时候，PRODUCT.md 可以原样保留。init 的说明也这样写：遇到重新设计或换品牌的请求，已经确认的产品事实保持不变，换外观是后面 new-work 的事。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）第 1 步</a></p>
+
+<h2>PRODUCT.md 记什么</h2>
+<p>PRODUCT.md 记的是长期不变的产品事实。init 的说明列出了属于这里的内容：用户、要完成的事、工作流程、产品目的、怎样算成功、定位、使用场景，还有功能、约束、术语、证据、平台和无障碍要求，以及已经确认的语气、素材和品牌承诺。模板里还有一节 <code>Product Principles</code>，是根据确认过的回答归纳出的三到五条长期战略原则，说明里特别注明「不写视觉做法」。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）第 3、4 步</a></p>
+<p>不属于这里的内容有：视觉世界、配色、字体、组件、页面构思，以及编造的用户评价、价格、基准数据等。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）第 3 步</a></p>
+
+<h2>DESIGN.md 记什么</h2>
+<p>DESIGN.md 记的是当前的视觉设计系统，目的是让 Agent 以后生成新页面时保持同一套外观。document 的说明写明，它遵循 <a href="https://github.com/google-labs-code/design.md/blob/main/docs/spec.md">Google 的 DESIGN.md 格式规范</a>。文件分两层：开头是可选的 YAML 头，放机器能读的设计变量，比如颜色、字体、圆角、间距和组件的具体值；后面是最多八个 markdown 小节，按固定顺序排列。设计变量是准的，说明文字负责解释怎么用。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）开头</a></p>
+<p>这八个小节依次是 Overview、Colors、Typography、Layout、Elevation &amp; Depth、Shapes、Components、Do's and Don'ts。用不到的小节可以省略，但不能改名。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）八个小节</a></p>
+<p>DESIGN.md 只管视觉。document 的注意事项里写着：不要重复 PRODUCT.md 的内容，DESIGN.md 严格只讲视觉。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）Pitfalls</a></p>
+
+<div class="cards">
+  <div class="card">
+    <h3>PRODUCT.md</h3>
+    <p><strong>管什么：</strong>产品事实，比如给谁用、做什么、怎样算成功、有哪些约束。</p>
+    <p><strong>谁来写：</strong><code>init</code>，先看项目，再访谈你。</p>
+    <p><strong>不放什么：</strong>配色、字体、组件、视觉风格。</p>
+    <p><strong>格式：</strong>Impeccable 自己的模板。</p>
+  </div>
+  <div class="card">
+    <h3>DESIGN.md</h3>
+    <p><strong>管什么：</strong>视觉决定，比如颜色、字体、布局、层次、形状、组件、该做与不该做。</p>
+    <p><strong>谁来写：</strong><code>document</code>，默认从已有代码里提取。</p>
+    <p><strong>不放什么：</strong>PRODUCT.md 里已经有的产品内容。</p>
+    <p><strong>格式：</strong>Google 的 DESIGN.md 格式。</p>
+  </div>
+</div>
+
+<h2>新项目从头开始，按什么顺序生成</h2>
+<ol class="flow">
+  <li><span class="step-title">先用 init 写 PRODUCT.md</span>
+    init 先浏览项目，避免让你重复说已知的事实，然后就还不清楚的关键问题访谈你，最后写出 PRODUCT.md。它不发明视觉世界，也不写 DESIGN.md。init 阶段也不会问你审美方向、情绪感受、视觉参照、颜色、字体或风格；如果你主动说出一条必须遵守的视觉约束，它会记下来，但不会展开。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）开头与第 3 步</a></li>
+  <li><span class="step-title">在 new-work 里和你一起定视觉方向，并做出第一版界面</span>
+    如果 PRODUCT.md 还不存在，new-work 要求先完成 init。项目还没有任何视觉依据时，它会和你一起创建一个新的视觉世界。选定的方向先记在这个页面自己的说明里，然后动手把界面做出来。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/new-work.md">new-work.md（4.3.1）开头、第 1 节与第 5 节</a></li>
+  <li><span class="step-title">收尾时，由 document 根据做出来的样子写 DESIGN.md</span>
+    new-work 的说明写明：新建或替换视觉世界时，DESIGN.md 在收尾阶段写，根据已经做出来的样子，由随附的记录步骤（documenter）写成。它给的理由是，在动手之前就写好的规则手册，之后容易变成拿现实去迁就文档，而不是描述真正做出来的设计。新的视觉世界如果交付时没有 DESIGN.md，这次工作仍然算没做完。document 的「什么时候运行」一节也列了同样的时机：新视觉世界的第一版实现完成、需要把暂定的决定固定下来时。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/new-work.md">new-work.md（4.3.1）第 5、7 节</a> <a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）When to run</a></li>
+</ol>
+
+<figure class="wide scroll">
+<span class="scroll-hint">← 手机上可以左右滑动看全图 →</span>
+<svg viewBox="0 0 720 250" role="img" aria-label="新项目的生成顺序：init 写 PRODUCT.md，new-work 定方向并做出第一版界面，收尾时 document 写 DESIGN.md；没有代码时可以走 seed 模式先写方向草稿">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#a3341f"/>
+    </marker>
+    <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2c5d8a"/>
+    </marker>
+  </defs>
+  <style>
+    .bx{fill:#fffffb;stroke:#1f1d1a;stroke-width:1.4}
+    .bx2{fill:#e8eff6;stroke:#2c5d8a;stroke-width:1.4}
+    .t{font:700 15px "Noto Sans CJK SC","PingFang SC",sans-serif;fill:#1f1d1a}
+    .s{font:12px "Noto Sans CJK SC","PingFang SC",sans-serif;fill:#5a554d}
+    .ln{stroke:#a3341f;stroke-width:1.6;fill:none;marker-end:url(#ah)}
+    .lb{stroke:#2c5d8a;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#ah2)}
+  </style>
+  <rect class="bx" x="10" y="30" width="200" height="80" rx="6"/>
+  <text class="t" x="110" y="60" text-anchor="middle">init</text>
+  <text class="s" x="110" y="82" text-anchor="middle">写出 PRODUCT.md</text>
+  <text class="s" x="110" y="100" text-anchor="middle">不问审美</text>
+
+  <rect class="bx" x="260" y="30" width="200" height="80" rx="6"/>
+  <text class="t" x="360" y="60" text-anchor="middle">new-work</text>
+  <text class="s" x="360" y="82" text-anchor="middle">和你一起定视觉方向</text>
+  <text class="s" x="360" y="100" text-anchor="middle">做出第一版界面</text>
+
+  <rect class="bx" x="510" y="30" width="200" height="80" rx="6"/>
+  <text class="t" x="610" y="60" text-anchor="middle">收尾时 document</text>
+  <text class="s" x="610" y="82" text-anchor="middle">按做出来的样子</text>
+  <text class="s" x="610" y="100" text-anchor="middle">写出 DESIGN.md</text>
+
+  <line class="ln" x1="212" y1="70" x2="256" y2="70"/>
+  <line class="ln" x1="462" y1="70" x2="506" y2="70"/>
+
+  <rect class="bx2" x="260" y="160" width="450" height="70" rx="6"/>
+  <text class="t" x="485" y="188" text-anchor="middle">还没有代码时：document 的 seed 模式</text>
+  <text class="s" x="485" y="210" text-anchor="middle">先写一份方向性的 DESIGN.md 草稿；有了代码再重跑 document</text>
+
+  <path class="lb" d="M110,112 L110,195 L256,195"/>
+</svg>
+<figcaption>红色实线是新项目的默认顺序。蓝色虚线是项目还没有代码、又想先有一份 DESIGN.md 时的可选路线，它也要求先有 PRODUCT.md。</figcaption>
+</figure>
+
+<h2>项目还没有代码，能先写 DESIGN.md 吗</h2>
+<p>可以，但写出来的是草稿。document 默认用 scan 模式，前提是项目里有设计变量、组件或渲染出来的页面，它从这些东西里提取。另一条是 seed 模式，用于还没实现的项目。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）Two paths</a></p>
+<p>seed 模式要求先有 PRODUCT.md；没有的话，先走 init 的产品访谈。然后它借用 new-work 的视觉方向选择过程，和你一起选定方向，写出一份方向性的 DESIGN.md 草稿，到此为止，不开始实现。这份草稿开头有一行 SEED 标记，还没定下来的颜色和字体写成「实现时再定」，组件一节整个省略，因为还没有组件。最后它会告诉你：有了一些代码之后，重新运行 <code>/impeccable document</code>，那一次会提取真实的设计变量。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）Seed mode</a></p>
+<p>所以 seed 模式并不推翻「先做出来、再记录」的顺序。它只是在做出来之前，先把和你一起选定的方向留下来。</p>
+
+<div class="box warn">
+  <span class="box-title">容易混淆的两点</span>
+  <ul>
+    <li><strong>没有 DESIGN.md，不等于项目是全新的。</strong>如果代码里已经有一套统一的外观，就应该把这套外观记录下来，而不是另发明一套。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/new-work.md">new-work.md（4.3.1）第 1 节</a></li>
+    <li><strong>init 结束时不会主动提议写 DESIGN.md。</strong>init 的说明写明，不要仅仅因为缺 DESIGN.md 就提议写它。对刚起步的项目，它建议接着问你先做哪个页面。<a class="src" href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）第 6 步</a></li>
+  </ul>
+</div>
+
+<div class="box interview">
+  <span class="box-title">合上课文，这样讲</span>
+  <p>PRODUCT.md 记产品是什么，DESIGN.md 记产品长什么样。新项目先用 init 写 PRODUCT.md，这一步不问审美。然后在 new-work 里和我一起定视觉方向，做出第一版界面。收尾时 document 根据做出来的样子写 DESIGN.md。如果还没有代码、又想先留一份视觉方向，可以用 document 的 seed 模式写一份草稿，有了代码以后再重跑 document。</p>
+</div>
+
+<h2>回想练习</h2>
+<p>不要往上翻。凭记忆作答，答完会立刻告诉你对错和出处。</p>
+<div class="quiz" data-quiz-id="impeccable-0001-product-and-design-md">
+<script type="application/json">
+{"questions": [
+  {"q": "在 Impeccable 里，运行 init 会写出哪一份文件？",
+   "options": ["只写 PRODUCT.md，不写 DESIGN.md", "只写 DESIGN.md，不写 PRODUCT.md", "同时写 PRODUCT.md 和 DESIGN.md"],
+   "answer": 0,
+   "explain": "init 只把长期不变的产品事实写进 PRODUCT.md，不发明视觉世界，也不写 DESIGN.md。init 阶段也不问审美方向、颜色、字体或风格。出处：init.md（4.3.1）开头与第 3 步。"},
+  {"q": "一个新项目从头开始，正式的 DESIGN.md 默认在什么时候写成？",
+   "options": ["等到第一版的界面全部做完之后的收尾阶段写下", "在产品的各项事实都还没有被定下来的时候写下", "在视觉方向刚刚定下来、一行代码还没写时写下"],
+   "answer": 0,
+   "explain": "新建视觉世界时，DESIGN.md 在收尾阶段根据已经做出来的样子写成。原文的理由是，动手之前写好的规则手册，之后容易变成拿现实去迁就文档。出处：new-work.md（4.3.1）第 5 节。"},
+  {"q": "项目还没有任何代码，又想先有一份 DESIGN.md，应该怎么做？",
+   "options": ["用 document 的 seed 模式写方向草稿", "让 init 命令顺带把 DESIGN.md 写好", "先随便写些界面代码，并且跳过 PRODUCT.md"],
+   "answer": 0,
+   "explain": "seed 模式用于还没实现的项目。它要求先有 PRODUCT.md，然后和你一起选定视觉方向，写一份方向性的草稿；有了代码以后，再重跑 document 提取真实的设计变量。出处：document.md（4.3.1）Seed mode。"}
+]}
+</script>
+</div>
+
+<div class="box read">
+  <span class="box-title">本课推荐精读的一手资料</span>
+  <p>先读 <a href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/init.md">init.md（4.3.1）</a> 的开头、第 3 步里「属于这里」和「不属于这里」两段，以及第 6 步。再读 <a href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/document.md">document.md（4.3.1）</a> 的开头、When to run、Two paths 和 Seed mode。最后看 <a href="https://github.com/pbakaus/impeccable/blob/skill-v4.3.1/skill/reference/new-work.md">new-work.md（4.3.1）</a> 的开头和第 5 节里关于 DESIGN.md 何时写的那一段。本机安装的 4.3.1 里是同样的文件。</p>
+</div>
+
+<div class="box ask">
+  <span class="box-title">有不懂的，直接问我</span>
+  <p>哪一句没看明白，想看 init 具体会问哪些问题，想知道 PRODUCT.md 模板里每一节写什么，或者想拿一个真实的新项目从头走一遍，都可以直接在对话里问我。我是你这门课的老师。</p>
+</div>
+
+<p>下一步：把 <a href="../reference/product-design-cheatsheet.html">两份文件速查</a> 存到手机上。想继续学的话，告诉老师下一步想看哪一块，比如 init 怎么访谈，或者 document 怎么写 DESIGN.md。</p>
+
+<script src="../assets/quiz.js" defer></script>
+
+<footer class="foot">
+  说法以本机已安装的 Impeccable 4.3.1 为准，并与上游 <a href="https://github.com/pbakaus/impeccable">pbakaus/impeccable</a> 对照过。
+  上游版本更新，细节可能不同，见 <a href="../RESOURCES.md">RESOURCES.md</a>。
+</footer>
+</main>
+</body>
+</html>
