@@ -8,4 +8,5 @@
 - [改造现有认知优势目录\_edges初始化\_edges\_并加\_edges\_create\_edges\_skill](<backlog/2026-11-15--%E4%B8%AA%E4%BA%BA%E5%A4%A7%E8%84%91%E6%A0%B9%E7%9B%AE%E5%BD%95%E6%96%B0%E5%BB%BA-edges%E5%AD%98%E8%A7%82%E7%82%B9%E4%B8%8E%E5%88%A4%E6%96%AD%E5%B9%B6%E5%8A%A0-edges-create-edges-skill/INDEX.md>) — 在已有的「认知优势 (Edges)」目录上初始化 .edges，并补一个用于新写观点与判断的 skill，新文格式统一成「一句话 + 解释 + 参考资料」。历史内容（除 backup）直接移到 notes/，backup 按归档约定移走。
 - [建立产物间自动流转的\_dream\_机制](<backlog/2026-11-15--%E5%BB%BA%E7%AB%8B%E4%BA%A7%E7%89%A9%E9%97%B4%E8%87%AA%E5%8A%A8%E6%B5%81%E8%BD%AC%E7%9A%84-dream-%E6%9C%BA%E5%88%B6/INDEX.md>) — 让 memory、notes 等材料能自动往上提炼成 edges，再生成 posts 对外发布、拿回反馈，形成循环。
 - [飞书群聊总结\_skill](<backlog/2026-11-30--%E9%A3%9E%E4%B9%A6%E7%BE%A4%E8%81%8A%E6%80%BB%E7%BB%93-skill/INDEX.md>) — 飞书上的模型厂商群里有有用信息，但信息密度太低。需要一个可复用的 skill，按需或定期把指定群在某段时间内的消息提炼成高密度摘要，以节省注意力。
+- [补充更多人和\_agent\_协作的材料](<backlog/2026-12-15--%E8%A1%A5%E5%85%85%E6%9B%B4%E5%A4%9A%E4%BA%BA%E5%92%8C-Agent-%E5%8D%8F%E4%BD%9C%E7%9A%84%E6%9D%90%E6%96%99/INDEX.md>) — 收集并整理「人和 Agent 协作」的材料，目前想到的维度有 agents \& users \& teams、plugins，维度可继续补充。
 <!-- edges-entries-local:end -->
