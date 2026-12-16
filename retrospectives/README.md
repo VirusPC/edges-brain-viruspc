@@ -29,4 +29,5 @@
 
 - [周复盘](weekly/README.md) — 按周起始日（周一）成篇的回看。
 - [日复盘](daily/README.md) — 迁移说明：日复盘自 0.8.0 起由 dream 例程写到 .edges/dream/daily-conversation-deposit/。
+- [skills 与工作流复盘](skills-and-workflow/README.md) — skills 与工作流相关的复盘报告。
 <!-- edges-entries-local:end -->
