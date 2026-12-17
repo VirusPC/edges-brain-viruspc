@@ -19,6 +19,9 @@ const stableHex = (s, n) => createHash("sha256").update(s).digest("hex").slice(0
 export const floorMinute = (ms) => Math.floor(ms / 60000) * 60000;
 export const minuteIso = (ms) => new Date(floorMinute(ms)).toISOString();
 
+/** Stable 16-char key of a turn's minute timestamp + first 500 chars of user text. */
+export const turnKey = (t) => stableHex(`${minuteIso(t.userTs)}|${t.userText.slice(0, 500)}`, 16);
+
 /** '<timestamp>Thursday, Oct 22, 2026, 10:07 AM (UTC+8)</timestamp>' → epoch ms (Asia/Shanghai). */
 export function parseTsTag(raw) {
   const m = TS_TAG_RE.exec(raw ?? "");
@@ -153,6 +156,30 @@ function listJsonl(dir, depth) {
 }
 
 /**
+ * Dedup by `${userTs}|${userText.slice(0, 500)}` keeping the first occurrence's
+ * slot. Repeated user rows cut earlier copies before the assistant reply, so
+ * when the kept copy has no reply and a later duplicate does, take that reply
+ * (merging tool names) without changing turn count or positions.
+ */
+export function dedupeTurns(sortedTurns) {
+  const byKey = new Map();
+  const out = [];
+  for (const t of sortedTurns) {
+    const key = `${t.userTs}|${t.userText.slice(0, 500)}`;
+    const kept = byKey.get(key);
+    if (!kept) {
+      const copy = { ...t };
+      byKey.set(key, copy);
+      out.push(copy);
+    } else if (!kept.assistantText && t.assistantText) {
+      kept.assistantText = t.assistantText;
+      kept.toolNames = [...new Set([...kept.toolNames, ...t.toolNames])];
+    }
+  }
+  return out;
+}
+
+/**
  * Collect turns per bot from staging (<botId|name>.jsonl, YYYY-MM-DD/<name>.jsonl)
  * or daily-scan (YYYY-MM-DD/<name>[-N].jsonl). turnPos is renumbered on the full
  * chronological timeline so hashed trace ids stay stable across runs.
@@ -171,13 +198,7 @@ export function collectTurns(dir, agents) {
   }
   for (const [botId, turns] of out) {
     turns.sort((a, b) => a.userTs - b.userTs);
-    const seen = new Set();
-    const deduped = turns.filter((t) => {
-      const key = `${t.userTs}|${t.userText.slice(0, 500)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    const deduped = dedupeTurns(turns);
     deduped.forEach((t, i) => (t.turnPos = i));
     out.set(botId, deduped);
   }
