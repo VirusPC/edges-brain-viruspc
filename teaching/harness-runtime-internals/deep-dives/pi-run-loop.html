@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pi 的 run loop 是怎么跑起来的 · 源码走读（pi @ 4fcd17e）</title>
+<style>
+/* harness-runtime-internals · 共享样式（Tufte 风格，中文排版，可打印） */
+:root {
+  --ink: #1f1d1a;
+  --muted: #6b665e;
+  --rule: #d9d4ca;
+  --paper: #fffff8;
+  --accent: #8a2d1c;
+  --pi: #2f5d50;
+  --dsh: #3a4f8a;
+  --cx: #7a4b14;
+  --ok: #2f6b3a;
+  --bad: #9a2c22;
+  --code-bg: #f3f0e6;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  line-height: 1.75;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 46rem; margin: 0 auto; padding: 2.2rem 1.25rem 4rem; }
+.wrap.wide { max-width: 72rem; }
+header.meta { font-size: .82rem; color: var(--muted); letter-spacing: .02em; border-bottom: 1px solid var(--rule); padding-bottom: .5rem; margin-bottom: 1.6rem; }
+header.meta a { color: var(--muted); }
+h1 { font-weight: 600; font-size: 1.9rem; line-height: 1.3; margin: .2rem 0 .6rem; }
+h2 { font-weight: 600; font-size: 1.25rem; margin: 2.2rem 0 .6rem; border-bottom: 1px solid var(--rule); padding-bottom: .2rem; }
+h3 { font-weight: 600; font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+p, li { hyphens: auto; }
+.lede { font-size: 1.08rem; color: #3b3832; font-style: italic; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code, pre, kbd { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; font-size: .84em; }
+code { background: var(--code-bg); padding: .05em .3em; border-radius: 3px; }
+pre { background: var(--code-bg); padding: .8rem 1rem; overflow-x: auto; line-height: 1.5; border-left: 3px solid var(--rule); }
+pre code { background: none; padding: 0; }
+a.src { font-family: "JetBrains Mono", Menlo, Consolas, monospace; font-size: .76em; color: var(--muted); white-space: nowrap; text-decoration: none; border-bottom: 1px dotted var(--muted); }
+a.src::before { content: "↗ "; }
+a.src:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 收获框与提醒 */
+.takeaway { border-left: 4px solid var(--accent); padding: .6rem 1rem; background: #fbf6ea; margin: 1.2rem 0; }
+.takeaway strong { color: var(--accent); }
+.note { border: 1px solid var(--rule); padding: .6rem 1rem; margin: 1rem 0; font-size: .95rem; background: #fdfcf5; }
+.ask { border: 1px dashed var(--accent); padding: .6rem 1rem; margin: 1.6rem 0; font-size: .95rem; }
+.primary { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: .6rem 0; margin: 1.4rem 0; }
+.primary .label { font-size: .78rem; letter-spacing: .08em; color: var(--muted); display: block; }
+
+/* 三家标签 */
+.tag { display: inline-block; font-size: .72rem; font-family: "JetBrains Mono", Menlo, monospace; padding: 0 .4em; border-radius: 3px; color: #fff; vertical-align: .1em; }
+.tag.pi { background: var(--pi); }
+.tag.dsh { background: var(--dsh); }
+.tag.cx { background: var(--cx); }
+
+/* 对照表 */
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.4rem; font-size: .9rem; line-height: 1.55; }
+th, td { border-top: 1px solid var(--rule); padding: .45rem .5rem; vertical-align: top; text-align: left; }
+thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
+tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+th.pi { color: var(--pi); } th.dsh { color: var(--dsh); } th.cx { color: var(--cx); }
+td.dim, li.dim { color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+
+/* 三列地图 */
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 1rem 0; }
+.map .col { border-top: 3px solid var(--rule); padding-top: .4rem; font-size: .88rem; line-height: 1.5; }
+.map .col.pi { border-color: var(--pi); } .map .col.dsh { border-color: var(--dsh); } .map .col.cx { border-color: var(--cx); }
+.map .layer { border: 1px solid var(--rule); background: #fff; padding: .35rem .5rem; margin: .35rem 0; }
+.map .layer b { display: block; font-size: .84rem; }
+.map .arrow { text-align: center; color: var(--muted); font-size: .8rem; line-height: 1; }
+@media (max-width: 720px) { .map { grid-template-columns: 1fr; } }
+
+/* 测验 */
+.quiz { border: 1px solid var(--rule); padding: .8rem 1rem; margin: 1.2rem 0; background: #fff; }
+.quiz .q { font-weight: 600; margin-bottom: .5rem; }
+.quiz .choices { display: grid; gap: .4rem; }
+.quiz button.choice { font: inherit; font-size: .95rem; text-align: left; padding: .45rem .7rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; border-radius: 3px; }
+.quiz button.choice:hover:not(:disabled) { border-color: var(--ink); }
+.quiz button.correct { border-color: var(--ok); background: #eef6ee; }
+.quiz button.wrong { border-color: var(--bad); background: #fbeeec; }
+.quiz .feedback { margin-top: .5rem; font-size: .92rem; }
+.quiz .feedback.ok { color: var(--ok); } .quiz .feedback.bad { color: var(--bad); }
+
+/* 先写再看（白板默写） */
+.recall { border: 1px solid var(--rule); padding: .8rem 1rem; margin: 1.2rem 0; background: #fff; }
+.recall .prompt { font-weight: 600; }
+.recall textarea { width: 100%; min-height: 7rem; font: inherit; font-size: .92rem; padding: .5rem; border: 1px solid var(--rule); background: var(--paper); margin: .5rem 0; }
+.recall button { font: inherit; font-size: .9rem; padding: .3rem .8rem; border: 1px solid var(--ink); background: var(--paper); cursor: pointer; }
+.recall .answer { display: none; margin-top: .6rem; border-top: 1px dashed var(--rule); padding-top: .5rem; font-size: .92rem; }
+.recall.revealed .answer { display: block; }
+
+footer.nav { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: .8rem; font-size: .88rem; color: var(--muted); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8e4da; --muted: #a49e92; --rule: #3d3a34; --paper: #1b1a17; --code-bg: #26241f; --accent: #e0846f; }
+  .takeaway { background: #2a241b; } .note, .quiz, .recall, .map .layer { background: #211f1b; }
+  .quiz button.choice, .recall textarea, .recall button { background: #1b1a17; color: var(--ink); }
+  .quiz button.correct { background: #1e3322; } .quiz button.wrong { background: #3a1f1b; }
+  .lede { color: #cfc9bc; }
+}
+@media print {
+  html { font-size: 11.5pt; }
+  body { background: #fff; color: #000; }
+  .wrap, .wrap.wide { max-width: none; padding: 0; }
+  a { color: #000; }
+  a.src::after { content: " (" attr(data-short) ")"; }
+  .quiz button.choice { border: 1px solid #999; }
+  .quiz .feedback, .recall button, .recall textarea { display: none; }
+  .recall .answer { display: block; }
+  h2 { break-after: avoid; } table, .map, pre { break-inside: avoid; }
+}
+table.rows td:first-child { white-space: nowrap; color: var(--muted); font-size: .85rem; }
+@media (max-width: 720px) { table.rows td:first-child { white-space: normal; } }
+
+/* deep-dive 扩展：代码块、图、标签 */
+.wrap { max-width: 56rem; }
+.tag.ok { background: var(--ok); } .tag.inf { background: #a06a00; }
+nav.toc { border: 1px solid var(--rule); background: #fdfcf5; padding: .4rem 1rem; margin: 1.2rem 0; font-size: .92rem; }
+nav.toc ol { margin: .3rem 0; padding-left: 1.4rem; columns: 2; column-gap: 2rem; }
+nav.toc li { break-inside: avoid; }
+figure.code { margin: 1rem 0; border: 1px solid var(--rule); background: var(--code-bg); }
+figure.code figcaption { padding: .25rem .7rem; border-bottom: 1px solid var(--rule); font-size: .8rem; background: #ece8da; }
+figure.code figcaption .cap { color: var(--muted); font-size: .85em; margin-left: .5rem; }
+figure.code pre { margin: 0; border: 0; border-left: 0; background: transparent; padding: .5rem 0; max-height: 34rem; overflow: auto; font-size: .78rem; line-height: 1.5; tab-size: 2; }
+figure.code code { display: block; }
+.ln { display: inline-block; width: 3.4em; padding-right: .8em; text-align: right; color: var(--muted); user-select: none; -webkit-user-select: none; }
+.elide { color: var(--muted); font-style: italic; }
+figure.diagram { margin: 1.2rem 0; overflow-x: auto; }
+figure.diagram svg { width: 100%; height: auto; min-width: 560px; display: block; font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+svg text { fill: var(--ink); font-size: 13px; }
+svg .t.s { font-size: 12px; }
+svg .al { font-size: 12px; fill: var(--muted); }
+svg .cl { font-size: 12px; fill: var(--muted); font-style: italic; }
+svg rect.n, svg polygon.d { fill: #fff; stroke: var(--ink); stroke-width: 1.2; }
+svg rect.n.pi { stroke: var(--pi); fill: #eef5f1; }
+svg rect.n.tool { stroke: var(--cx); fill: #fbf3e6; }
+svg rect.n.end { stroke: var(--accent); fill: #fbefec; }
+svg rect.n.gray { stroke: var(--muted); fill: #f4f2ea; }
+svg rect.n.store { stroke: var(--dsh); fill: #eef0f9; }
+svg polygon.d { fill: #fffdf3; }
+svg rect.c, svg rect.c2 { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 1; }
+svg rect.c2 { stroke: #b5ab96; }
+svg path.a { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+svg path.a.dash { stroke-dasharray: 4 3; }
+svg .ahp { fill: var(--ink); }
+svg rect.bar { fill: #cfe1d9; stroke: var(--pi); } svg rect.bar.b2 { fill: #f1dfc2; stroke: var(--cx); }
+@media (max-width: 720px) { nav.toc ol { columns: 1; } }
+@media (prefers-color-scheme: dark) {
+  nav.toc { background: #211f1b; } figure.code figcaption { background: #2d2a24; }
+  svg rect.n, svg polygon.d { fill: #211f1b; }
+  svg rect.n.pi { fill: #1d2c27; } svg rect.n.tool { fill: #2e2619; } svg rect.n.end { fill: #34211d; } svg rect.n.gray { fill: #2a2823; } svg rect.n.store { fill: #1f2230; }
+  svg rect.bar { fill: #2a4a3d; } svg rect.bar.b2 { fill: #4a3a1d; }
+}
+@media print { figure.code pre { max-height: none; overflow: visible; white-space: pre-wrap; } figure.diagram svg { min-width: 0; } nav.toc ol { columns: 2; } }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="meta">深度讲解 · <b>pi</b> run loop 源码走读 · 锁定版本 <code>pi @ 4fcd17e</code>（包版本 1.7.0）· 配套课程：Harness 运行时内核</header>
+<h1>pi 的 run loop 是怎么跑起来的</h1>
+<p class="lede">从用户敲下回车，到模型流式回复、工具并发执行、steering / follow-up 插队、截断与重试、压缩与中断，再到 <code>agent_end</code>。本文按执行顺序逐段读源码，每段给出文件、行号和固定到 commit 的 GitHub 链接。</p>
+
+<div class="note"><b>怎么读这份材料。</b>所有结论默认来自对 <code>earendil-works/pi</code> 在 commit <code>4fcd17e92adaf1595e206768dbbd2904b1147595</code> 上源码的直接阅读，代码块里的行号就是该 commit 的行号，点击 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L172-L330">↗ 链接</a>可跳到 GitHub 对应行。凡是源码没有直接写明、由我推理得出的内容，会打上 <span class="tag inf">推断</span>；已逐行核对的打 <span class="tag ok">已确认</span>。没有读到的部分列在文末「未确认清单」。</div>
+
+<nav class="toc" aria-label="目录">
+<ol>
+<li><a href="#s0">一句话总览与五条关键结论</a></li>
+<li><a href="#s1">分层与调用关系</a></li>
+<li><a href="#s2">关键数据结构：消息、事件、工具结果、钩子</a></li>
+<li><a href="#s3">入口：从用户输入到 <code>runAgentLoop</code></a></li>
+<li><a href="#s4">主循环 <code>runLoop</code> 逐段走读</a></li>
+<li><a href="#s5">一个 turn 内：流式接收与消息组装</a></li>
+<li><a href="#s6">工具调用：解析、准备、并行 / 顺序执行、终止</a></li>
+<li><a href="#s7">三个队列语义：steering、follow-up、<code>finishTurn</code> 的 continue</a></li>
+<li><a href="#s8">AgentSession 外圈：后置循环、重试、压缩</a></li>
+<li><a href="#s9">事件与中断（abort）</a></li>
+<li><a href="#s10">边界情况速查</a></li>
+<li><a href="#s11">想深改？改哪里、会牵动什么</a></li>
+<li><a href="#s12">与 dsh、Codex 的差异速览</a></li>
+<li><a href="#s13">自测题</a></li>
+<li><a href="#s14">未确认清单与推断说明</a></li>
+</ol>
+</nav>
+
+<h2 id="s0">0 · 一句话总览与五条关键结论</h2>
+<p>pi 的循环被拆成<b>三层</b>：<code>pi-ai</code> 负责把 provider 的流变成统一事件；<code>pi-agent-core</code> 里的 <code>runLoop</code> 是一个<b>无状态的双层 while</b>，只管「请求 → 工具 → 要不要再来一轮」；<code>coding-agent</code> 的 <code>AgentSession</code> 把循环包进产品语义：持久化、重试、压缩、扩展钩子。循环本身不重试、不压缩；它遇到 <code>error</code> / <code>aborted</code> 就直接收尾，由外圈决定是否再 <code>continue()</code>。</p>
+<div class="takeaway"><strong>五条关键结论</strong>
+<ol>
+<li><b>双层 while 定义了「一轮」和「结束」。</b>内层条件是 <code>hasMoreToolCalls || pendingMessages.length &gt; 0</code>（一个循环一个 turn）；外层只在内层退出后用 follow-up 或 <code>explicitContinuation</code> 把它重新唤醒。是否继续由「回复里有没有 toolCall 块」决定，<b>不看</b> <code>stopReason === "toolUse"</code>。</li>
+<li><b><code>error</code> / <code>aborted</code> 是硬退出。</b>循环会发 <code>turn_end</code> 和 <code>agent_end</code> 并直接 return，不再轮询 steering / follow-up，<code>finishTurn</code> 的返回值也被忽略。</li>
+<li><b>工具默认并行，但事件有严格的顺序契约。</b>先顺序 prepare（含 <code>beforeToolCall</code>），全部 prepare 完才并发 execute；<code>tool_execution_end</code> 按完成顺序发，toolResult 消息按 assistant 里的源顺序发；只有一批结果<b>全部</b>带 <code>terminate</code> 才会提前停。</li>
+<li><b><code>length</code> 截断：整批工具调用都不执行。</b>每个 toolCall 回一条「未执行，请带完整参数重发」的错误结果，循环自己继续下一轮；没有 toolCall 的 <code>length</code> 则正常结束，交给 AgentSession 的压缩逻辑判断是否可恢复。</li>
+<li><b>重试与压缩全在循环外。</b><code>_startRun</code> 的后置循环：<code>agent.prompt()</code> 返回后依次判断重试、压缩、排队消息、<code>agent_before_settle</code>，任一为真就 <code>agent.continue()</code>。重试会用 <code>context_edit</code> 把失败尝试从模型视角里抹掉（原始历史保留）。</li>
+</ol></div>
+
+<h2 id="s1">1 · 分层与调用关系</h2>
+<p>先看谁调用谁、数据往哪流。下图中实线是调用方向，向上的箭头是事件（<code>AgentEvent</code>）。注意事件回调是被<b>逐个 await</b> 的：循环里的每个 <code>emit</code> 都会等所有监听器处理完（含 AgentSession 的持久化）才继续，所以「消息落盘早于下一次请求」是靠 await 顺序保证的。</p>
+<figure class="diagram"><svg viewBox="0 0 900 640" role="img" aria-label="分层与调用关系" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect class="n gray" x="20" y="10" width="260" height="50" rx="6"/><text class="t" text-anchor="middle"><tspan x="150.0" y="32.0">调用方</tspan><tspan x="150.0" y="48.0">TUI / RPC / print 模式 / SDK</tspan></text><rect class="n store" x="330" y="10" width="250" height="50" rx="6"/><text class="t" text-anchor="middle"><tspan x="455.0" y="32.0">SessionManager</tspan><tspan x="455.0" y="48.0">JSONL 会话树 · buildSessionProjection()</tspan></text><rect class="c" x="20" y="90" width="860" height="170" rx="10"/><text class="cl" x="30" y="106">AgentSession  —  coding-agent/src/core/agent-session.ts （产品层）</text><rect class="n pi" x="40" y="120" width="190" height="120" rx="6"/><text class="t" text-anchor="middle"><tspan x="135.0" y="161.0">对外 API</tspan><tspan x="135.0" y="177.0">prompt() steer() followUp()</tspan><tspan x="135.0" y="193.0">abort() compact()</tspan><tspan x="135.0" y="209.0">排队 / 展开技能与模板</tspan></text><rect class="n pi" x="245" y="120" width="200" height="120" rx="6"/><text class="t" text-anchor="middle"><tspan x="345.0" y="161.0">_startRun 后置循环</tspan><tspan x="345.0" y="177.0">prompt → _handlePostAgentRun</tspan><tspan x="345.0" y="193.0">→ continue() …</tspan><tspan x="345.0" y="209.0">→ agent_before_settle</tspan></text><rect class="n pi" x="460" y="120" width="200" height="120" rx="6"/><text class="t" text-anchor="middle"><tspan x="560.0" y="161.0">重试与压缩</tspan><tspan x="560.0" y="177.0">_prepareRetry（退避重试）</tspan><tspan x="560.0" y="193.0">_checkCompaction（3 类触发）</tspan><tspan x="560.0" y="209.0">_omitRecoveryAttempt</tspan></text><rect class="n pi" x="675" y="120" width="190" height="120" rx="6"/><text class="t" text-anchor="middle"><tspan x="770.0" y="161.0">_handleAgentEvent</tspan><tspan x="770.0" y="177.0">持久化 message_end</tspan><tspan x="770.0" y="193.0">扩展事件 / UI 事件</tspan><tspan x="770.0" y="209.0">retry 计数复位</tspan></text><rect class="c" x="20" y="300" width="860" height="130" rx="10"/><text class="cl" x="30" y="316">Agent  —  agent/src/agent.ts （有状态外壳；钩子由 AgentSession 构造时装入）</text><rect class="n" x="40" y="328" width="200" height="86" rx="6"/><text class="t" text-anchor="middle"><tspan x="140.0" y="360.0">state.messages / tools</tspan><tspan x="140.0" y="376.0">isStreaming / pendingToolCalls</tspan><tspan x="140.0" y="392.0">由 processEvents 归约</tspan></text><rect class="n" x="255" y="328" width="200" height="86" rx="6"/><text class="t" text-anchor="middle"><tspan x="355.0" y="360.0">steeringQueue</tspan><tspan x="355.0" y="376.0">followUpQueue</tspan><tspan x="355.0" y="392.0">PendingMessageQueue×2</tspan></text><rect class="n" x="470" y="328" width="190" height="86" rx="6"/><text class="t" text-anchor="middle"><tspan x="565.0" y="360.0">activeRun</tspan><tspan x="565.0" y="376.0">AbortController</tspan><tspan x="565.0" y="392.0">handleRunFailure</tspan></text><rect class="n" x="675" y="328" width="190" height="86" rx="6"/><text class="t" text-anchor="middle"><tspan x="770.0" y="360.0">createLoopConfig()</tspan><tspan x="770.0" y="376.0">把钩子 / 队列闭包</tspan><tspan x="770.0" y="392.0">交给循环</tspan></text><rect class="c" x="20" y="470" width="560" height="150" rx="10"/><text class="cl" x="30" y="486">agent-loop.ts （无状态的循环函数）</text><rect class="n pi" x="40" y="498" width="250" height="100" rx="6"/><text class="t" text-anchor="middle"><tspan x="165.0" y="537.0">runAgentLoop / Continue</tspan><tspan x="165.0" y="553.0">→ runLoop 双层 while</tspan><tspan x="165.0" y="569.0">→ streamAssistantResponse</tspan></text><rect class="n tool" x="310" y="498" width="250" height="100" rx="6"/><text class="t" text-anchor="middle"><tspan x="435.0" y="537.0">executeToolCalls</tspan><tspan x="435.0" y="553.0">prepare → execute → finalize</tspan><tspan x="435.0" y="569.0">parallel / sequential</tspan></text><rect class="n gray" x="610" y="470" width="270" height="70" rx="6"/><text class="t" text-anchor="middle"><tspan x="745.0" y="502.0">pi-ai：streamFn</tspan><tspan x="745.0" y="518.0">AssistantMessageEventStream</tspan></text><rect class="n gray" x="610" y="550" width="270" height="70" rx="6"/><text class="t" text-anchor="middle"><tspan x="745.0" y="582.0">AgentTool.execute()</tspan><tspan x="745.0" y="598.0">bash / read / edit / 扩展工具</tspan></text><path class="a" d="M150,60 L150,90" marker-end="url(#ah)"/><text class="al" x="158" y="80" text-anchor="start">prompt / steer</text><path class="a" d="M430,60 L430,90" marker-end="url(#ah)"/><text class="al" x="436" y="79" text-anchor="start">projection</text><path class="a" d="M520,90 L520,60" marker-end="url(#ah)"/><text class="al" x="526" y="79" text-anchor="start">appendMessage</text><path class="a" d="M150,260 L150,300" marker-end="url(#ah)"/><text class="al" x="158" y="284" text-anchor="start">agent.prompt(msgs) / continue()</text><path class="a" d="M700,300 L700,260" marker-end="url(#ah)"/><text class="al" x="708" y="284" text-anchor="start">AgentEvent（逐个 await）</text><path class="a" d="M300,430 L300,470" marker-end="url(#ah)"/><text class="al" x="306" y="455" text-anchor="start">runAgentLoop(msgs, ctx, config, emit)</text><path class="a" d="M290,548 L310,548" marker-end="url(#ah)"/><path class="a" d="M560,515 L610,505" marker-end="url(#ah)"/><text class="al" x="572" y="492" text-anchor="start">stream</text><path class="a" d="M560,570 L610,585" marker-end="url(#ah)"/><text class="al" x="572" y="612" text-anchor="start">execute</text></svg></figure>
+<table class="rows">
+<thead><tr><th>层 / 文件</th><th>职责</th><th>规模</th></tr></thead>
+<tbody>
+<tr><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L1-L952">packages/agent/src/agent-loop.ts</a></td><td>无状态循环函数：<code>runAgentLoop</code> / <code>runAgentLoopContinue</code> / <code>runLoop</code> / 流式响应 / 工具执行</td><td>952 行</td></tr>
+<tr><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L1-L623">packages/agent/src/agent.ts</a></td><td><code>Agent</code> 外壳：状态归约、两条消息队列、AbortController、把配置闭包交给循环、失败兜底</td><td>623 行</td></tr>
+<tr><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L1-L551">packages/agent/src/types.ts</a></td><td>事件、钩子、工具、<code>AgentLoopConfig</code> 的类型与契约注释</td><td>551 行</td></tr>
+<tr><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1-L4612">packages/coding-agent/src/core/agent-session.ts</a></td><td><code>AgentSession</code>：prompt 入口、后置循环、重试、压缩、持久化、扩展</td><td>4612 行</td></tr>
+<tr><td>pi-ai（<code>packages/ai</code>）</td><td>provider 流 → <code>AssistantMessageEventStream</code>；重试 / overflow 判定工具函数</td><td>只读了与循环相关的部分</td></tr>
+</tbody></table>
+<p>钩子是怎么接上去的：<code>AgentSession</code> 构造时订阅 Agent 事件，并把 <code>beforeToolCall</code> / <code>afterToolCall</code> / <code>prepareNextTurn</code> / <code>prepareRequest</code> / <code>finishTurn</code> 装到 <code>Agent</code> 上（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L572-L576">agent-session.ts:572–576</a>）；<code>Agent.createLoopConfig()</code> 再把这些钩子和两条队列闭包打包成 <code>AgentLoopConfig</code> 交给循环（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L476-L515">agent.ts:476–515</a>）。循环库本身不知道会话、压缩、扩展的存在。</p>
+
+<h2 id="s2">2 · 关键数据结构：消息、事件、工具结果、钩子</h2>
+<h3>2.1 消息：<code>AgentMessage</code> 与 <code>AssistantMessage</code></h3>
+<p><code>AgentMessage</code> = pi-ai 的 <code>Message</code>（system / user / assistant / toolResult）∪ 应用自定义消息（<code>custom</code>、<code>bashExecution</code>、<code>compactionSummary</code>、<code>branchSummary</code> 等，通过 <code>CustomAgentMessages</code> 声明合并扩展，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L365-L374">types.ts:365–374</a>）。发给模型前由 <code>convertToLlm</code> 统一降成标准消息（coding-agent 的实现在 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/messages.ts#L157-L205">messages.ts:157–205</a>：自定义消息、摘要、bash 记录都被改写成 user 消息，<code>excludeFromContext</code> 的 bash 记录被丢掉）。</p>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/types.ts#L517">packages/ai/src/types.ts:517–517</a></figcaption><pre><code><span class="ln">517</span>export type StopReason = "pending" | "stop" | "length" | "toolUse" | "error" | "aborted" | "deferred";</code></pre></figure>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/types.ts#L613-L637">packages/ai/src/types.ts:613–637</a></figcaption><pre><code><span class="ln">613</span>export interface AssistantMessage {
+<span class="ln">614</span>  role: "assistant";
+<span class="ln">615</span>  content: (TextContent | ThinkingContent | ToolCall)[];
+<span class="ln">616</span>  api: Api;
+<span class="ln">617</span>  provider: ProviderId;
+<span class="ln">618</span>  model: string;
+<span class="ln">619</span>  responseModel?: string; // Concrete model reported by the provider, when reported. May equal the requested `model`
+<span class="ln">620</span>  responseId?: string; // Provider-specific response/message identifier when the upstream API exposes one
+<span class="ln">621</span>  /** Exact provider-native effort level used for this response. Absent for legacy or unmanaged responses. */
+<span class="ln">622</span>  providerThinkingLevel?: string;
+<span class="ln">623</span>  /** Pi thinking level the agent loop requested for this response. Absent outside the agent loop and for legacy responses. */
+<span class="ln">624</span>  thinkingLevel?: ModelThinkingLevel;
+<span class="ln">625</span>  diagnostics?: AssistantMessageDiagnostic[]; // Redacted provider/runtime diagnostics for failures and recoveries.
+<span class="ln">626</span>  usage: Usage;
+<span class="ln">627</span>  stopReason: StopReason;
+<span class="ln">628</span>  deferred?: DeferredHandle;
+<span class="ln">629</span>  errorMessage?: string;
+<span class="ln">630</span>  rawStopReason?: string;
+<span class="ln">631</span>  /**
+<span class="ln">632</span>   * Provider indication of whether the model explicitly ended its turn.
+<span class="ln">633</span>   * Preserved for debugging and does not currently affect agent control flow.
+<span class="ln">634</span>   */
+<span class="ln">635</span>  endTurn?: boolean;
+<span class="ln">636</span>  /** Unix timestamp in milliseconds when the request started. */
+<span class="ln">637</span>  timestamp: number;</code></pre></figure>
+<p>要点：<code>stopReason</code> 有七种取值，但<b>循环只特判 <code>error</code>、<code>aborted</code>、<code>length</code></b>，其余（含 <code>toolUse</code>）都按「看内容里有没有 toolCall 块」走。<code>endTurn</code> 字段的注释明确写着「仅保留用于调试，目前不影响 agent 控制流」（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/types.ts#L631-L635">ai/src/types.ts:631–635</a>）。<code>"pending"</code> 与 <code>"deferred"</code> 在 agent 包里没有任何分支，见文末未确认清单。</p>
+
+<h3>2.2 流事件与 Agent 事件</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/types.ts#L856-L872">packages/ai/src/types.ts:856–872</a> <span class="cap">pi-ai 流事件</span></figcaption><pre><code><span class="ln">856</span>export type AssistantMessageEvent =
+<span class="ln">857</span>  | { type: "start"; partial: AssistantMessage }
+<span class="ln">858</span>  | { type: "text_start"; contentIndex: number; partial: AssistantMessage }
+<span class="ln">859</span>  | { type: "text_delta"; contentIndex: number; delta: string; partial: AssistantMessage }
+<span class="ln">860</span>  | { type: "text_end"; contentIndex: number; content: string; partial: AssistantMessage }
+<span class="ln">861</span>  | { type: "thinking_start"; contentIndex: number; partial: AssistantMessage }
+<span class="ln">862</span>  | { type: "thinking_delta"; contentIndex: number; delta: string; partial: AssistantMessage }
+<span class="ln">863</span>  | { type: "thinking_end"; contentIndex: number; content: string; partial: AssistantMessage }
+<span class="ln">864</span>  | { type: "toolcall_start"; contentIndex: number; partial: AssistantMessage }
+<span class="ln">865</span>  | { type: "toolcall_delta"; contentIndex: number; delta: string; partial: AssistantMessage }
+<span class="ln">866</span>  | { type: "toolcall_end"; contentIndex: number; toolCall: ToolCall; partial: AssistantMessage }
+<span class="ln">867</span>  | {
+<span class="ln">868</span>      type: "done";
+<span class="ln">869</span>      reason: Extract&lt;StopReason, "stop" | "length" | "toolUse" | "deferred"&gt;;
+<span class="ln">870</span>      message: AssistantMessage;
+<span class="ln">871</span>    }
+<span class="ln">872</span>  | { type: "error"; reason: Extract&lt;StopReason, "aborted" | "error"&gt;; error: AssistantMessage };</code></pre></figure>
+<p>provider 流只有三类：<code>start</code>、各种 <code>*_start/_delta/_end</code>、终止事件 <code>done</code> / <code>error</code>。流类 <code>EventStream</code> 的 <code>push</code> 在遇到「完成事件」时 resolve 最终结果，所以 <code>response.result()</code> 总能拿到带 <code>stopReason</code> 的最终消息（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/event-stream.ts#L20-L88">event-stream.ts:20–88</a>）。循环再把它们翻译成面向 UI 的 <code>AgentEvent</code>：</p>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L521-L551">packages/agent/src/types.ts:521–551</a> <span class="cap">AgentEvent</span></figcaption><pre><code><span class="ln">521</span>/**
+<span class="ln">522</span> * Events emitted by the Agent for UI updates.
+<span class="ln">523</span> *
+<span class="ln">524</span> * `agent_end` is the last event emitted for a run, but awaited `Agent.subscribe()`
+<span class="ln">525</span> * listeners for that event are still part of run settlement. The agent becomes
+<span class="ln">526</span> * idle only after those listeners finish.
+<span class="ln">527</span> */
+<span class="ln">528</span>export type AgentEvent =
+<span class="ln">529</span>  // Agent lifecycle
+<span class="ln">530</span>  | { type: "agent_start" }
+<span class="ln">531</span>  | { type: "agent_end"; messages: AgentMessage[] }
+<span class="ln">532</span>  // Turn lifecycle - a turn is one assistant response + any tool calls/results
+<span class="ln">533</span>  | { type: "turn_start" }
+<span class="ln">534</span>  | { type: "turn_end"; message: AgentMessage; toolResults: ToolResultMessage[] }
+<span class="ln">535</span>  // Message lifecycle - emitted for system, user, assistant, and toolResult messages
+<span class="ln">536</span>  | { type: "message_start"; message: AgentMessage }
+<span class="ln">537</span>  // Only emitted for assistant messages during streaming
+<span class="ln">538</span>  | { type: "message_update"; message: AgentMessage; assistantMessageEvent: AssistantMessageEvent }
+<span class="ln">539</span>  | { type: "message_end"; message: AgentMessage }
+<span class="ln">540</span>  // Tool execution lifecycle
+<span class="ln">541</span>  | { type: "tool_execution_start"; toolCallId: string; toolName: string; args: any }
+<span class="ln">542</span>  | { type: "tool_execution_update"; toolCallId: string; toolName: string; args: any; partialResult: any }
+<span class="ln">543</span>  | {
+<span class="ln">544</span>      type: "tool_execution_end";
+<span class="ln">545</span>      toolCallId: string;
+<span class="ln">546</span>      toolName: string;
+<span class="ln">547</span>      result: any;
+<span class="ln">548</span>      isError: boolean;
+<span class="ln">549</span>      /** Milliseconds `execute()` took, measured with a monotonic clock; absent when the tool did not run. */
+<span class="ln">550</span>      durationMs?: number;
+<span class="ln">551</span>    };</code></pre></figure>
+<table>
+<thead><tr><th>事件</th><th>语义</th><th>谁发</th></tr></thead>
+<tbody>
+<tr><td><code>agent_start</code> / <code>agent_end</code></td><td>一次循环调用的起止；<code>agent_end.messages</code> 是本次循环产生的新消息</td><td>runAgentLoop / runLoop</td></tr>
+<tr><td><code>turn_start</code> / <code>turn_end</code></td><td>一个 turn = 一条 assistant 回复 + 它的全部工具调用与结果</td><td>runLoop</td></tr>
+<tr><td><code>message_start</code> / <code>_update</code> / <code>_end</code></td><td>每条 system / user / assistant / toolResult 消息；<code>update</code> 只给流式中的 assistant</td><td>streamAssistantResponse 等</td></tr>
+<tr><td><code>tool_execution_start</code> / <code>_update</code> / <code>_end</code></td><td>单个工具调用的生命周期，<code>end</code> 带 <code>isError</code> 与 <code>durationMs</code></td><td>executeToolCalls*</td></tr>
+</tbody></table>
+<p>另外 AgentSession 在 <code>agent_end</code> 上追加一个 <code>willRetry</code> 字段（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1235">agent-session.ts:1235</a>），供 UI 判断「是不是马上要重试」。</p>
+
+<h3>2.3 工具与工具结果</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L424-L446">packages/agent/src/types.ts:424–446</a> <span class="cap">AgentToolResult</span></figcaption><pre><code><span class="ln">424</span>export interface AgentToolResult&lt;T = JsonValue | undefined&gt; {
+<span class="ln">425</span>  /** Text or image content returned to the model. */
+<span class="ln">426</span>  content: (TextContent | ImageContent)[];
+<span class="ln">427</span>  /** Arbitrary structured details for logs or UI rendering. */
+<span class="ln">428</span>  details: T;
+<span class="ln">429</span>  /**
+<span class="ln">430</span>   * Machine-readable result matching the tool's `outputSchema`, for programmatic callers. Not sent
+<span class="ln">431</span>   * to the model; `content` remains the model-facing result.
+<span class="ln">432</span>   */
+<span class="ln">433</span>  structuredContent?: JsonValue;
+<span class="ln">434</span>  /** Usage from the final tool execution itself, if available. Not used for main LLM context accounting. */
+<span class="ln">435</span>  usage?: Usage;
+<span class="ln">436</span>  /**
+<span class="ln">437</span>   * Report a failure without throwing. The model sees `content` as an error result, like a thrown
+<span class="ln">438</span>   * error, but `details` and `structuredContent` are kept for the UI and programmatic callers.
+<span class="ln">439</span>   */
+<span class="ln">440</span>  isError?: boolean;
+<span class="ln">441</span>  /**
+<span class="ln">442</span>   * Hint that the agent should stop after the current tool batch.
+<span class="ln">443</span>   * Early termination only happens when every finalized tool result in the batch sets this to true.
+<span class="ln">444</span>   */
+<span class="ln">445</span>  terminate?: boolean;
+<span class="ln">446</span>}</code></pre></figure>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L478-L511">packages/agent/src/types.ts:478–511</a> <span class="cap">AgentTool</span></figcaption><pre><code><span class="ln">478</span>export interface AgentTool&lt;TParameters extends object = object, TDetails = any&gt; extends Tool&lt;TParameters&gt; {
+<span class="ln">479</span>  /** Human-readable label for UI display. */
+<span class="ln">480</span>  label: string;
+<span class="ln">⋮</span><span class="elide">// … L481–485 省略</span>
+<span class="ln">⋮</span><span class="elide">// … L486–490 省略</span>
+<span class="ln">491</span>  /**
+<span class="ln">492</span>   * Execute the tool call. Throw on failure, or return a result with `isError: true`; do not only
+<span class="ln">493</span>   * describe the failure in `content`.
+<span class="ln">494</span>   */
+<span class="ln">495</span>  execute: (
+<span class="ln">496</span>    toolCallId: string,
+<span class="ln">497</span>    params: AgentToolParams&lt;TParameters&gt;,
+<span class="ln">498</span>    signal?: AbortSignal,
+<span class="ln">499</span>    onUpdate?: AgentToolUpdateCallback&lt;TDetails&gt;,
+<span class="ln">500</span>  ) =&gt; Promise&lt;AgentToolResult&lt;TDetails&gt;&gt;;
+<span class="ln">501</span>  /** Recovery policy for an effect whose durable intent exists but whose outcome is unknown. */
+<span class="ln">502</span>  replay?: "never" | "safe";
+<span class="ln">503</span>  /**
+<span class="ln">504</span>   * Per-tool execution mode override.
+<span class="ln">505</span>   * - "sequential": this tool must execute one at a time with other tool calls.
+<span class="ln">506</span>   * - "parallel": this tool can execute concurrently with other tool calls.
+<span class="ln">507</span>   *
+<span class="ln">508</span>   * If omitted, the default execution mode applies.
+<span class="ln">509</span>   */
+<span class="ln">510</span>  executionMode?: ToolExecutionMode;
+<span class="ln">511</span>}</code></pre></figure>
+<ul>
+<li>工具失败的两种表达：<code>execute</code> <b>抛异常</b>，或返回 <code>isError: true</code>。注释强调「不要只在 content 里描述失败」。</li>
+<li><code>terminate</code> 只是「提示」：必须一批里<b>每一个</b>最终结果都为 true 才会提前结束（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L690-L692">agent-loop.ts:690–692</a>）。</li>
+<li><code>executionMode: "sequential"</code> 是<b>单工具覆盖</b>：只要这一批里有任何一个工具声明了它，整批都走顺序执行（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L526-L531">agent-loop.ts:526–531</a>）。</li>
+</ul>
+
+<h3>2.4 <code>AgentLoopConfig</code> 里的钩子（一张表看全）</h3>
+<table class="rows">
+<thead><tr><th>钩子</th><th>调用时机</th><th>能改什么</th><th>源码</th></tr></thead>
+<tbody>
+<tr><td><code>transformContext</code></td><td>每次请求前，<code>convertToLlm</code> 之前</td><td>AgentMessage[] → AgentMessage[]（裁剪、注入）</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L399-L401">agent-loop.ts:399–401</a></td></tr>
+<tr><td><code>convertToLlm</code></td><td>紧接其后</td><td>降成标准 Message[]；必填</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L404">agent-loop.ts:404</a></td></tr>
+<tr><td><code>getApiKey</code></td><td>每次请求前</td><td>动态取 key（长工具阶段 OAuth 可能过期）</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L409-L410">agent-loop.ts:409–410</a></td></tr>
+<tr><td><code>prepareRequest</code></td><td>每次请求前（含第一次），pending 消息已落进 context 之后</td><td>替换 context / model / thinkingLevel，对本次和之后请求生效</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L228-L248">agent-loop.ts:228–248</a></td></tr>
+<tr><td><code>prepareNextTurn</code></td><td>非首个 turn 的开头（<code>turn_end</code> 之后、下一轮之前）</td><td>替换 context / model / thinking，或追加消息</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L194-L217">agent-loop.ts:194–217</a></td></tr>
+<tr><td><code>beforeToolCall</code></td><td>参数校验后、执行前</td><td>返回 <code>{block, reason, terminate}</code> 拦截</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L737-L765">agent-loop.ts:737–765</a></td></tr>
+<tr><td><code>afterToolCall</code></td><td>工具返回后、发 <code>tool_execution_end</code> 前</td><td>改写 content / details / isError / terminate</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L873-L905">agent-loop.ts:873–905</a></td></tr>
+<tr><td><code>finishTurn</code></td><td>回复和全部 toolResult 都写完后、<code>turn_end</code> 之前</td><td>返回 <code>end</code> / <code>continue</code> / undefined</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L295-L301">agent-loop.ts:295–301</a></td></tr>
+<tr><td><code>getSteeringMessages</code></td><td>起始一次，之后每个 turn 末尾一次</td><td>返回要插入下一次请求前的消息</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L185">agent-loop.ts:185</a>、<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L304">agent-loop.ts:304</a></td></tr>
+<tr><td><code>getFollowUpMessages</code></td><td>内层 while 退出（本会停止）之后</td><td>返回要追加并重新唤醒循环的消息</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L311-L317">agent-loop.ts:311–317</a></td></tr>
+</tbody></table>
+
+<h2 id="s3">3 · 入口：从用户输入到 <code>runAgentLoop</code></h2>
+<p>用户在 TUI 里按下回车，最终走到 <code>AgentSession.prompt()</code>。它先处理几件「还没轮到循环」的事：</p>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2200-L2251">packages/coding-agent/src/core/agent-session.ts:2200–2251</a></figcaption><pre><code><span class="ln">2200</span>  async prompt(text: string, options?: PromptOptions): Promise&lt;void&gt; {
+<span class="ln">⋮</span><span class="elide">// … L2201–2204 省略</span>
+<span class="ln">2205</span>    const expandPromptTemplates = options?.expandPromptTemplates ?? true;
+<span class="ln">2206</span>    const preflightResult = options?.preflightResult;
+<span class="ln">2207</span>    // Handle extension commands first (execute immediately, even during streaming)
+<span class="ln">2208</span>    // Extension commands manage their own LLM interaction via pi.sendMessage()
+<span class="ln">2209</span>    if (expandPromptTemplates &amp;&amp; text.startsWith("/")) {
+<span class="ln">2210</span>      const handled = await this._tryExecuteExtensionCommand(text);
+<span class="ln">2211</span>      if (handled) {
+<span class="ln">2212</span>        // Extension command executed, no prompt to send
+<span class="ln">2213</span>        preflightResult?.("handled");
+<span class="ln">2214</span>        return;
+<span class="ln">2215</span>      }
+<span class="ln">2216</span>    }
+<span class="ln">2217</span>
+<span class="ln">2218</span>    if (this._compactionAbortController !== undefined || this._branchSummaryAbortController !== undefined) {
+<span class="ln">2219</span>      throw new Error(
+<span class="ln">2220</span>        "Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+<span class="ln">2221</span>      );
+<span class="ln">2222</span>    }
+<span class="ln">2223</span>
+<span class="ln">⋮</span><span class="elide">// … L2224–2227 省略</span>
+<span class="ln">2228</span>    try {
+<span class="ln">2229</span>      prepared = await this._preparePrompt(text, options);
+<span class="ln">2230</span>      if (!prepared) return;
+<span class="ln">2231</span>      // A prompt sent while a run streams is queued into it, without requiring a model and auth.
+<span class="ln">2232</span>      if (this.isStreaming) {
+<span class="ln">2233</span>        await this._queuePrompt(prepared.text, prepared.images, options);
+<span class="ln">2234</span>        return;
+<span class="ln">2235</span>      }
+<span class="ln">2236</span>      await this._validateModelAndAuth();
+<span class="ln">2237</span>    } finally {
+<span class="ln">2238</span>      this._promptPreflightCount--;
+<span class="ln">2239</span>    }
+<span class="ln">⋮</span><span class="elide">// … L2240–2243 省略</span>
+<span class="ln">2244</span>    if (this.isStreaming) {
+<span class="ln">2245</span>      await this._queuePrompt(prepared.text, prepared.images, options);
+<span class="ln">2246</span>      return;
+<span class="ln">2247</span>    }
+<span class="ln">2248</span>    await this._startRun({ messageType: "user", prompt: prepared.text, images: prepared.images }, () =&gt;
+<span class="ln">2249</span>      preflightResult?.("started"),
+<span class="ln">2250</span>    );
+<span class="ln">2251</span>  }</code></pre></figure>
+<ol>
+<li><b>扩展命令优先。</b>以 <code>/</code> 开头且被扩展命令认领时立即执行并返回，流式期间也一样（L2209–2216）。</li>
+<li><b>压缩 / 分支摘要期间拒绝新 prompt</b>（L2218–2222）。</li>
+<li><b><code>_preparePrompt</code>：</b>跑 input 钩子、展开技能与提示词模板（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2253">agent-session.ts:2253</a>）。</li>
+<li><b>已在流式中就改为排队</b>（L2232–2235，之后在 await 之后又检查一次，防止同 tick 的并发 prompt，L2244–2247）。这就是「运行中输入变成 steering / follow-up」的入口。</li>
+<li>空闲才 <code>_validateModelAndAuth()</code> 然后 <code>_startRun()</code>。</li>
+</ol>
+<h3><code>_startRun</code>：包住整个运行的后置循环</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1980-L2025">packages/coding-agent/src/core/agent-session.ts:1980–2025</a></figcaption><pre><code><span class="ln">1980</span>  private async _startRun(trigger: BeforeAgentStartTrigger, onStarted?: () =&gt; void): Promise&lt;void&gt; {
+<span class="ln">1981</span>    this._isAgentRunActive = true;
+<span class="ln">1982</span>    this._agentRunAbortRequested = false;
+<span class="ln">1983</span>    let messages: AgentMessage[];
+<span class="ln">⋮</span><span class="elide">// … L1984–1992 省略</span>
+<span class="ln">⋮</span><span class="elide">// … L1993–1996 省略</span>
+<span class="ln">1997</span>    onStarted?.();
+<span class="ln">1998</span>
+<span class="ln">⋮</span><span class="elide">// … L1999–2004 省略</span>
+<span class="ln">2005</span>    try {
+<span class="ln">2006</span>      await this.agent.prompt(messages);
+<span class="ln">2007</span>      while (!this._agentRunAbortRequested) {
+<span class="ln">2008</span>        if (await this._handlePostAgentRun()) {
+<span class="ln">2009</span>          if (this._agentRunAbortRequested) break;
+<span class="ln">2010</span>          await this.agent.continue();
+<span class="ln">2011</span>          continue;
+<span class="ln">2012</span>        }
+<span class="ln">2013</span>        if (this._agentRunAbortRequested || !(await this._runBeforeSettleBoundary())) break;
+<span class="ln">2014</span>        if (this._agentRunAbortRequested) break;
+<span class="ln">2015</span>        await this.agent.continue();
+<span class="ln">2016</span>      }
+<span class="ln">2017</span>    } finally {
+<span class="ln">2018</span>      if (this._agentRunAbortRequested) this._finishCancelledRetry();
+<span class="ln">2019</span>      this._failedResponse = undefined;
+<span class="ln">2020</span>      this._runSystemPromptOptions = undefined;
+<span class="ln">2021</span>      this._flushPendingBashMessages();
+<span class="ln">2022</span>      this._flushPendingCustomMessages();
+<span class="ln">2023</span>      await this._emitAgentSettled();
+<span class="ln">2024</span>    }
+<span class="ln">2025</span>  }</code></pre></figure>
+<p>这是理解「重试、压缩为什么在循环外」的关键：<code>agent.prompt(messages)</code> 跑完一整次 <code>runAgentLoop</code>（它以 <code>agent_end</code> 结束）以后，<code>while</code> 里问一系列问题——重试吗？压缩吗？队列里还有消息吗？扩展要求继续吗？——只要有一个为真就 <code>agent.continue()</code> 再进一次循环。详见第 8 节。</p>
+<p><code>_prepareRun</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2033-L2084">agent-session.ts:2033–2084</a>）在进循环之前做三件事：①对上一条 assistant 先做一次压缩检查（专门捕获被 abort 的回复，注释写明此处不能 <code>continue()</code>，因为后面马上发新消息）；②触发扩展 <code>before_agent_start</code>；③组装起始消息：用户消息 + 待投递的 <code>nextTurn</code> 消息 + 扩展注入的 custom 消息，必要时在最前面插一条系统更新消息。</p>
+<h3><code>Agent.prompt</code> → <code>runWithLifecycle</code> → <code>runAgentLoop</code></h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L382-L390">packages/agent/src/agent.ts:382–390</a></figcaption><pre><code><span class="ln">382</span>  async prompt(input: string | AgentMessage | AgentMessage[], images?: ImageContent[]): Promise&lt;void&gt; {
+<span class="ln">383</span>    if (this.activeRun) {
+<span class="ln">384</span>      throw new Error(
+<span class="ln">385</span>        "Agent is already processing a prompt. Use steer() or followUp() to queue messages, or wait for completion.",
+<span class="ln">386</span>      );
+<span class="ln">387</span>    }
+<span class="ln">388</span>    const messages = this.normalizePromptInput(input, images);
+<span class="ln">389</span>    await this.runPromptMessages(messages);
+<span class="ln">390</span>  }</code></pre></figure>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L441-L455">packages/agent/src/agent.ts:441–455</a></figcaption><pre><code><span class="ln">441</span>  private async runPromptMessages(
+<span class="ln">442</span>    messages: AgentMessage[],
+<span class="ln">443</span>    options: { skipInitialSteeringPoll?: boolean } = {},
+<span class="ln">444</span>  ): Promise&lt;void&gt; {
+<span class="ln">445</span>    await this.runWithLifecycle(async (signal) =&gt; {
+<span class="ln">446</span>      await runAgentLoop(
+<span class="ln">447</span>        messages,
+<span class="ln">448</span>        this.createContextSnapshot(),
+<span class="ln">449</span>        this.createLoopConfig(options),
+<span class="ln">450</span>        (event) =&gt; this.processEvents(event),
+<span class="ln">451</span>        signal,
+<span class="ln">452</span>        this.streamFunction,
+<span class="ln">453</span>      );
+<span class="ln">454</span>    });
+<span class="ln">455</span>  }</code></pre></figure>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L517-L540">packages/agent/src/agent.ts:517–540</a></figcaption><pre><code><span class="ln">517</span>  private async runWithLifecycle(executor: (signal: AbortSignal) =&gt; Promise&lt;void&gt;): Promise&lt;void&gt; {
+<span class="ln">518</span>    if (this.activeRun) {
+<span class="ln">519</span>      throw new Error("Agent is already processing.");
+<span class="ln">520</span>    }
+<span class="ln">521</span>
+<span class="ln">522</span>    const abortController = new AbortController();
+<span class="ln">523</span>    let resolvePromise = () =&gt; {};
+<span class="ln">524</span>    const promise = new Promise&lt;void&gt;((resolve) =&gt; {
+<span class="ln">525</span>      resolvePromise = resolve;
+<span class="ln">526</span>    });
+<span class="ln">527</span>    this.activeRun = { promise, resolve: resolvePromise, abortController };
+<span class="ln">528</span>
+<span class="ln">529</span>    this._state.isStreaming = true;
+<span class="ln">530</span>    this._state.streamingMessage = undefined;
+<span class="ln">531</span>    this._state.errorMessage = undefined;
+<span class="ln">532</span>
+<span class="ln">533</span>    try {
+<span class="ln">534</span>      await executor(abortController.signal);
+<span class="ln">535</span>    } catch (error) {
+<span class="ln">536</span>      await this.handleRunFailure(error, abortController.signal.aborted);
+<span class="ln">537</span>    } finally {
+<span class="ln">538</span>      this.finishRun();
+<span class="ln">539</span>    }
+<span class="ln">540</span>  }</code></pre></figure>
+<ul>
+<li><code>Agent</code> 同一时间只允许一个 <code>activeRun</code>；已有运行再 <code>prompt()</code> 直接抛错，并提示改用 <code>steer()</code> / <code>followUp()</code>。</li>
+<li>循环拿到的是 <code>createContextSnapshot()</code>——<b>messages 和 tools 的浅拷贝</b>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L469-L474">agent.ts:469–474</a>）。循环在自己的副本上追加；<code>Agent._state.messages</code> 是靠 <code>processEvents</code> 在 <code>message_end</code> 时 push 的，两边各自维护。</li>
+<li>循环内任何地方抛出异常 → <code>handleRunFailure</code> 合成一条 <code>stopReason = "error"</code>（或已 abort 时 <code>"aborted"</code>）的 assistant 消息，补发 <code>message_start/end</code>、<code>turn_end</code>、<code>agent_end</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L542-L558">agent.ts:542–558</a>）。外圈因此永远看到「正常的 error 消息」，不需要 try/catch。</li>
+</ul>
+<h3><code>runAgentLoop</code>：开场</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L111-L135">packages/agent/src/agent-loop.ts:111–135</a></figcaption><pre><code><span class="ln">111</span>export async function runAgentLoop(
+<span class="ln">112</span>  prompts: AgentMessage[],
+<span class="ln">113</span>  context: AgentContext,
+<span class="ln">114</span>  config: AgentLoopConfig,
+<span class="ln">115</span>  emit: AgentEventSink,
+<span class="ln">116</span>  signal: AbortSignal | undefined,
+<span class="ln">117</span>  streamFn: StreamFn,
+<span class="ln">118</span>): Promise&lt;AgentMessage[]&gt; {
+<span class="ln">119</span>  const initialMessages = declareToolChanges(context, prompts);
+<span class="ln">120</span>  const newMessages: AgentMessage[] = [...initialMessages];
+<span class="ln">121</span>  const currentContext: AgentContext = {
+<span class="ln">122</span>    ...context,
+<span class="ln">123</span>    messages: [...context.messages, ...initialMessages],
+<span class="ln">124</span>  };
+<span class="ln">125</span>
+<span class="ln">126</span>  await emit({ type: "agent_start" });
+<span class="ln">127</span>  await emit({ type: "turn_start" });
+<span class="ln">128</span>  for (const message of initialMessages) {
+<span class="ln">129</span>    await emit({ type: "message_start", message });
+<span class="ln">130</span>    await emit({ type: "message_end", message });
+<span class="ln">131</span>  }
+<span class="ln">132</span>
+<span class="ln">133</span>  await runLoop(currentContext, newMessages, config, signal, emit, streamFn ?? getDefaultStreamFn());
+<span class="ln">134</span>  return newMessages;
+<span class="ln">135</span>}</code></pre></figure>
+<p>开场只做四件事：用 <code>declareToolChanges</code> 处理初始消息（必要时补一条工具增减声明）；拷出 <code>currentContext</code>；依次发 <code>agent_start</code>、<code>turn_start</code> 以及每条初始消息的 <code>message_start/end</code>；进入 <code>runLoop</code>。注意<b>第一个 turn 的 <code>turn_start</code> 在这里发</b>，而 <code>runLoop</code> 内只有非首轮才发 <code>turn_start</code>（见下）。<code>runAgentLoopContinue</code>（L137–160）则要求 context 非空且最后一条不是 assistant，否则抛错——这正是 <code>agent.continue()</code> 在最后一条是 assistant 时要先去捡队列的原因（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L393-L420">agent.ts:393–420</a>）。</p>
+
+<h2 id="s4">4 · 主循环 <code>runLoop</code> 逐段走读</h2>
+<p>先看全貌流程图。灰色虚线框是两层 while；右侧红框是两条<b>绕过一切队列检查</b>的出口。</p>
+<figure class="diagram"><svg viewBox="0 0 900 1330" role="img" aria-label="runLoop 流程图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect class="n pi" x="130" y="10" width="400" height="50" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="32.0">runAgentLoop 开场</tspan><tspan x="330.0" y="48.0">emit agent_start、turn_start；初始消息各发 message_start/end</tspan></text><path class="a" d="M330,60 L330,84" marker-end="url(#ah)"/><rect class="n" x="130" y="84" width="400" height="40" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="101.0">首次轮询 getSteeringMessages() → pendingMessages</tspan><tspan x="330.0" y="117.0">（等待期间用户可能已经输入）</tspan></text><path class="a" d="M330,124 L330,160" marker-end="url(#ah)"/><rect class="c" x="20" y="146" width="640" height="1090" rx="10"/><text class="cl" x="30" y="162">外层 while(true)：队列清空后还能被 follow-up / continue 唤醒</text><rect class="c2" x="40" y="176" width="600" height="850" rx="10"/><text class="cl" x="50" y="192">内层 while (hasMoreToolCalls || pendingMessages.length &gt; 0)：一轮 = 一个 turn</text><path class="a" d="M330,160 L330,208" marker-end="url(#ah)"/><rect class="n" x="130" y="208" width="400" height="60" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="227.0">若非首个 turn：prepareNextTurn(lastCompletedTurn)</tspan><tspan x="330.0" y="243.0">→ 换 context / model / thinking；pending 为空则再轮询 steering</tspan><tspan x="330.0" y="259.0">emit turn_start</tspan></text><path class="a" d="M330,268 L330,292" marker-end="url(#ah)"/><rect class="n" x="130" y="292" width="400" height="44" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="311.0">preparedMessages + pendingMessages 写入 context</tspan><tspan x="330.0" y="327.0">（declareToolChanges 先补工具增减声明；逐条 message_start/end）</tspan></text><path class="a" d="M330,336 L330,358" marker-end="url(#ah)"/><rect class="n" x="130" y="358" width="400" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="380.0">prepareRequest 钩子（每次请求前，含第一次）</tspan></text><path class="a" d="M330,392 L330,414" marker-end="url(#ah)"/><rect class="n pi" x="130" y="414" width="400" height="56" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="431.0">streamAssistantResponse</tspan><tspan x="330.0" y="447.0">transformContext → convertToLlm → streamFn</tspan><tspan x="330.0" y="463.0">逐事件 emit message_update；末尾 message_end</tspan></text><path class="a" d="M330,470 L330,494" marker-end="url(#ah)"/><polygon class="d" points="330,494.0 495.0,534 330,574.0 165.0,534"/><text class="t" text-anchor="middle"><tspan x="330" y="531.0">stopReason 是</tspan><tspan x="330" y="547.0">error / aborted ？</tspan></text><path class="a" d="M495,534 L700,534" marker-end="url(#ah)"/><text class="al" x="560" y="526" text-anchor="start">是</text><rect class="n end" x="700" y="498" width="190" height="72" rx="6"/><text class="t" text-anchor="middle"><tspan x="795.0" y="523.0">finishTurn（返回值被忽略）</tspan><tspan x="795.0" y="539.0">→ turn_end → agent_end</tspan><tspan x="795.0" y="555.0">return：不再看队列</tspan></text><path class="a" d="M330,574 L330,604" marker-end="url(#ah)"/><text class="al" x="338" y="594" text-anchor="start">否</text><polygon class="d" points="330,604.0 495.0,644 330,684.0 165.0,644"/><text class="t" text-anchor="middle"><tspan x="330" y="641.0">message 里有</tspan><tspan x="330" y="657.0">toolCall 块 ？</tspan></text><path class="a" d="M495,644 L600,644 L600,810 L530,810" marker-end="url(#ah)"/><text class="al" x="545" y="636" text-anchor="start">无</text><path class="a" d="M330,684 L330,710" marker-end="url(#ah)"/><text class="al" x="338" y="702" text-anchor="start">有</text><rect class="n tool" x="130" y="710" width="400" height="92" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="737.0">stopReason === &quot;length&quot; ?</tspan><tspan x="330.0" y="753.0">是：每个 toolCall 回「未执行」错误结果</tspan><tspan x="330.0" y="769.0">否：executeToolCalls（并行 / 顺序）</tspan><tspan x="330.0" y="785.0">hasMoreToolCalls = !batch.terminate；结果写回 context</tspan></text><path class="a" d="M330,802 L330,822" marker-end="url(#ah)"/><rect class="n" x="130" y="822" width="400" height="46" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="842.0">lastCompletedTurn = {message, toolResults, context, newMessages}</tspan><tspan x="330.0" y="858.0">finishTurn 钩子 → 返回 end / continue / undefined</tspan></text><path class="a" d="M530,845 L700,845" marker-end="url(#ah)"/><text class="al" x="560" y="838" text-anchor="start">end</text><rect class="n end" x="700" y="812" width="190" height="66" rx="6"/><text class="t" text-anchor="middle"><tspan x="795.0" y="834.0">action = end</tspan><tspan x="795.0" y="850.0">→ turn_end → agent_end</tspan><tspan x="795.0" y="866.0">return</tspan></text><path class="a" d="M330,868 L330,892" marker-end="url(#ah)"/><rect class="n" x="130" y="892" width="400" height="48" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="905.0">emit turn_end</tspan><tspan x="330.0" y="921.0">pendingMessages = getSteeringMessages()</tspan><tspan x="330.0" y="937.0">continue 决策只在没有别的调度理由时才保留</tspan></text><path class="a" d="M330,940 L330,962" marker-end="url(#ah)"/><polygon class="d" points="330,962.0 495.0,992 330,1022.0 165.0,992"/><text class="t" text-anchor="middle"><tspan x="330" y="989.0">hasMoreToolCalls ||</tspan><tspan x="330" y="1005.0">pending 非空 ？</tspan></text><path class="a" d="M165,992 L70,992 L70,238 L130,238" marker-end="url(#ah)"/><text class="al" x="78" y="980" text-anchor="start">是：下一个 turn</text><path class="a" d="M330,1022 L330,1056" marker-end="url(#ah)"/><text class="al" x="338" y="1046" text-anchor="start">否：本轮结束</text><polygon class="d" points="330,1056.0 495.0,1096 330,1136.0 165.0,1096"/><text class="t" text-anchor="middle"><tspan x="330" y="1093.0">getFollowUpMessages()</tspan><tspan x="330" y="1109.0">非空 ？</tspan></text><path class="a" d="M165,1096 L30,1096 L30,160 L330,160" marker-end="url(#ah)"/><text class="al" x="34" y="1084" text-anchor="start">是：pending = followUps</text><path class="a" d="M330,1136 L330,1160" marker-end="url(#ah)"/><text class="al" x="338" y="1154" text-anchor="start">否</text><polygon class="d" points="330,1161.0 495.0,1196 330,1231.0 165.0,1196"/><text class="t" text-anchor="middle"><tspan x="330" y="1201.0">explicitContinuation ？</tspan></text><path class="a" d="M165,1196 L30,1196 L30,1100" marker-end="url(#ah)"/><text class="al" x="36" y="1214">是：再跑 1 个纯 context turn</text><path class="a" d="M330,1231 L330,1262" marker-end="url(#ah)"/><text class="al" x="338" y="1254" text-anchor="start">否：break</text><rect class="n end" x="130" y="1262" width="400" height="44" rx="6"/><text class="t" text-anchor="middle"><tspan x="330.0" y="1281.0">emit agent_end(newMessages)</tspan><tspan x="330.0" y="1297.0">return</tspan></text></svg></figure>
+
+<h3>4.1 初始化与首次 steering 轮询</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L172-L192">packages/agent/src/agent-loop.ts:172–192</a></figcaption><pre><code><span class="ln">172</span>async function runLoop(
+<span class="ln">173</span>  initialContext: AgentContext,
+<span class="ln">174</span>  newMessages: AgentMessage[],
+<span class="ln">175</span>  initialConfig: AgentLoopConfig,
+<span class="ln">176</span>  signal: AbortSignal | undefined,
+<span class="ln">177</span>  emit: AgentEventSink,
+<span class="ln">178</span>  streamFunction: StreamFn,
+<span class="ln">179</span>): Promise&lt;void&gt; {
+<span class="ln">180</span>  let currentContext = initialContext;
+<span class="ln">181</span>  let config = initialConfig;
+<span class="ln">182</span>  let lastCompletedTurn: PrepareNextTurnContext | undefined;
+<span class="ln">183</span>  let explicitContinuation = false;
+<span class="ln">184</span>  // Check for steering messages at start (user may have typed while waiting)
+<span class="ln">185</span>  let pendingMessages: AgentMessage[] = (await config.getSteeringMessages?.()) || [];
+<span class="ln">186</span>
+<span class="ln">187</span>  // Outer loop: continues when queued follow-up messages arrive after agent would stop
+<span class="ln">188</span>  while (true) {
+<span class="ln">189</span>    let hasMoreToolCalls = true;
+<span class="ln">190</span>
+<span class="ln">191</span>    // Inner loop: process tool calls and steering messages
+<span class="ln">192</span>    while (hasMoreToolCalls || pendingMessages.length &gt; 0) {</code></pre></figure>
+<p>三个局部变量值得记住：<code>lastCompletedTurn</code>（上一轮快照，决定是否调用 <code>prepareNextTurn</code> 以及是否发 <code>turn_start</code>）、<code>explicitContinuation</code>（<code>finishTurn</code> 要求继续的标记）、<code>pendingMessages</code>（等着插入下一次请求前的消息）。循环一开始就轮询一次 steering：用户在等待启动期间可能已经输入了东西，它们会和起始消息一起进入第一次请求。<span class="tag ok">已确认</span></p>
+
+<h3>4.2 每个 turn 的开头：准备下一轮</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L193-L248">packages/agent/src/agent-loop.ts:193–248</a></figcaption><pre><code><span class="ln">193</span>      let preparedMessages: AgentMessage[] = [];
+<span class="ln">194</span>      if (lastCompletedTurn) {
+<span class="ln">195</span>        const nextTurnSnapshot = await config.prepareNextTurn?.(lastCompletedTurn);
+<span class="ln">196</span>        if (nextTurnSnapshot) {
+<span class="ln">197</span>          currentContext = nextTurnSnapshot.context ?? currentContext;
+<span class="ln">198</span>          preparedMessages = nextTurnSnapshot.messages ?? [];
+<span class="ln">⋮</span><span class="elide">// … L199–208 省略</span>
+<span class="ln">209</span>        }
+<span class="ln">210</span>        // Preparation can be long-running (for example, compaction). Pick up steering
+<span class="ln">211</span>        // queued while it ran. Only poll again if the earlier poll returned nothing;
+<span class="ln">212</span>        // otherwise one-at-a-time mode would deliver two messages in this turn.
+<span class="ln">213</span>        if (pendingMessages.length === 0) {
+<span class="ln">214</span>          pendingMessages = (await config.getSteeringMessages?.()) || [];
+<span class="ln">215</span>        }
+<span class="ln">216</span>        await emit({ type: "turn_start" });
+<span class="ln">217</span>      }
+<span class="ln">218</span>
+<span class="ln">219</span>      // Process prepared and queued messages before the next assistant response.
+<span class="ln">220</span>      for (const message of declareToolChanges(currentContext, [...preparedMessages, ...pendingMessages])) {
+<span class="ln">221</span>        await emit({ type: "message_start", message });
+<span class="ln">222</span>        await emit({ type: "message_end", message });
+<span class="ln">223</span>        currentContext.messages.push(message);
+<span class="ln">224</span>        newMessages.push(message);
+<span class="ln">225</span>      }
+<span class="ln">226</span>      pendingMessages = [];
+<span class="ln">227</span>
+<span class="ln">228</span>      const requestUpdate = await config.prepareRequest?.(
+<span class="ln">229</span>        {
+<span class="ln">230</span>          context: currentContext,
+<span class="ln">231</span>          model: config.model,
+<span class="ln">232</span>          thinkingLevel: config.reasoning ?? "off",
+<span class="ln">233</span>        },
+<span class="ln">234</span>        signal,
+<span class="ln">235</span>      );
+<span class="ln">236</span>      if (requestUpdate) {
+<span class="ln">237</span>        currentContext = requestUpdate.context ?? currentContext;
+<span class="ln">⋮</span><span class="elide">// … L238–247 省略</span>
+<span class="ln">248</span>      }</code></pre></figure>
+<ol>
+<li><b>非首轮才进来</b>（<code>lastCompletedTurn</code> 非空）：调 <code>prepareNextTurn(上一轮快照)</code>，返回值可以整个换掉 <code>context</code>、<code>model</code>、<code>thinkingLevel</code>，也可以带 <code>messages</code> 追加。</li>
+<li><b>补轮询 steering：</b>准备过程可能很久（例如压缩），用户在这期间排的 steering 要捡起来。但注释说得很清楚：<b>只有此前的轮询为空才补</b>，否则「one-at-a-time」模式会在一个 turn 里送入两条。</li>
+<li><b>发 <code>turn_start</code></b>（首轮的在 <code>runAgentLoop</code> 里发过了）。</li>
+<li><b>写入待处理消息：</b><code>preparedMessages + pendingMessages</code> 经 <code>declareToolChanges</code>（必要时先插入工具增减声明）逐条发 <code>message_start/end</code>，同时追加到 <code>currentContext.messages</code> 和 <code>newMessages</code>，然后清空 <code>pendingMessages</code>。</li>
+<li><b><code>prepareRequest</code></b>（每次请求前都调）：返回的 <code>context</code> 会<b>替换</b> <code>currentContext</code>——这是 AgentSession 把会话投影灌回循环的地方（见 4.5 的说明）。</li>
+</ol>
+<div class="note"><b>AgentSession 的 <code>prepareRequest</code> 在做什么。</b>它不信任循环手里的 messages，而是每次请求前用 <code>sessionManager.buildSessionProjection().messages</code> 重建（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L874-L897">agent-session.ts:874–897</a>）。也就是说<b>真正发给模型的上下文以持久化的会话树为准</b>，循环里的 <code>currentContext</code> 只是每次请求前被覆盖的工作副本；压缩、<code>context_edit</code> 省略失败尝试，都靠这个投影生效。<span class="tag ok">已确认</span>（该钩子里的代码）；「循环副本只是工作副本」的归纳为 <span class="tag inf">推断</span>。</div>
+<div class="note"><b>回合之间的压缩。</b>AgentSession 装的 <code>prepareNextTurn</code>（<code>_installAgentNextTurnRefresh</code>）会先调 <code>_compactBeforeNextAssistantResponse</code>：估算投影后的上下文，超过阈值就在<b>下一次请求前</b>当场压缩（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L863-L872">agent-session.ts:863–872</a>、<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L985-L995">agent-session.ts:985–995</a>）。这是除「运行结束后」之外的第二个压缩触发点。</div>
+
+<h3>4.3 请求并组装回复</h3>
+<p>下一节单独讲 <code>streamAssistantResponse</code>。回到 <code>runLoop</code>，拿到回复后的第一件事是硬退出检查：</p>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L250-L265">packages/agent/src/agent-loop.ts:250–265</a></figcaption><pre><code><span class="ln">250</span>      // Stream assistant response
+<span class="ln">251</span>      const message = await streamAssistantResponse(currentContext, config, signal, emit, streamFunction);
+<span class="ln">252</span>      newMessages.push(message);
+<span class="ln">253</span>
+<span class="ln">254</span>      if (message.stopReason === "error" || message.stopReason === "aborted") {
+<span class="ln">255</span>        lastCompletedTurn = {
+<span class="ln">256</span>          message,
+<span class="ln">257</span>          toolResults: [],
+<span class="ln">258</span>          context: currentContext,
+<span class="ln">259</span>          newMessages,
+<span class="ln">260</span>        };
+<span class="ln">261</span>        await config.finishTurn?.(lastCompletedTurn, signal);
+<span class="ln">262</span>        await emit({ type: "turn_end", message, toolResults: [] });
+<span class="ln">263</span>        await emit({ type: "agent_end", messages: newMessages });
+<span class="ln">264</span>        return;
+<span class="ln">265</span>      }</code></pre></figure>
+<p><b><code>error</code> 或 <code>aborted</code> 立即收尾：</b>构造 <code>lastCompletedTurn</code>、调用 <code>finishTurn</code>（<b>返回值被丢弃</b>）、发 <code>turn_end</code>、发 <code>agent_end</code>、<code>return</code>。不会轮询 steering / follow-up，所以排在队列里的消息会留在队列中，等外圈 <code>_handlePostAgentRun</code> 里 <code>hasQueuedMessages()</code> 判断是否要 <code>continue()</code>。类型文档里也写了这一点：「Error and aborted responses remain hard exits」（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L261-L262">types.ts:261–262</a>）。<span class="tag ok">已确认</span></p>
+
+<h3>4.4 有没有工具调用</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L267-L308">packages/agent/src/agent-loop.ts:267–308</a></figcaption><pre><code><span class="ln">267</span>      // Check for tool calls
+<span class="ln">268</span>      const toolCalls = message.content.filter((c) =&gt; c.type === "toolCall");
+<span class="ln">269</span>
+<span class="ln">270</span>      const toolResults: ToolResultMessage[] = [];
+<span class="ln">271</span>      hasMoreToolCalls = false;
+<span class="ln">272</span>      if (toolCalls.length &gt; 0) {
+<span class="ln">273</span>        // A "length" stop means the output was cut off by the token limit, so
+<span class="ln">274</span>        // every tool call in the message may carry truncated arguments. Fail
+<span class="ln">275</span>        // them all instead of executing potentially borked calls.
+<span class="ln">276</span>        const executedToolBatch =
+<span class="ln">277</span>          message.stopReason === "length"
+<span class="ln">278</span>            ? await failToolCallsFromTruncatedMessage(toolCalls, emit)
+<span class="ln">279</span>            : await executeToolCalls(currentContext, message, config, signal, emit);
+<span class="ln">280</span>        toolResults.push(...executedToolBatch.messages);
+<span class="ln">281</span>        hasMoreToolCalls = !executedToolBatch.terminate;
+<span class="ln">282</span>
+<span class="ln">283</span>        for (const result of toolResults) {
+<span class="ln">284</span>          currentContext.messages.push(result);
+<span class="ln">285</span>          newMessages.push(result);
+<span class="ln">286</span>        }
+<span class="ln">287</span>      }
+<span class="ln">288</span>
+<span class="ln">289</span>      lastCompletedTurn = {
+<span class="ln">290</span>        message,
+<span class="ln">291</span>        toolResults,
+<span class="ln">292</span>        context: currentContext,
+<span class="ln">293</span>        newMessages,
+<span class="ln">294</span>      };
+<span class="ln">295</span>      const decision = await config.finishTurn?.(lastCompletedTurn, signal);
+<span class="ln">296</span>      await emit({ type: "turn_end", message, toolResults });
+<span class="ln">297</span>
+<span class="ln">298</span>      if (decision?.action === "end") {
+<span class="ln">299</span>        await emit({ type: "agent_end", messages: newMessages });
+<span class="ln">300</span>        return;
+<span class="ln">301</span>      }
+<span class="ln">302</span>
+<span class="ln">303</span>      explicitContinuation = decision?.action === "continue";
+<span class="ln">304</span>      pendingMessages = (await config.getSteeringMessages?.()) || [];
+<span class="ln">305</span>      if (hasMoreToolCalls || pendingMessages.length &gt; 0) {
+<span class="ln">306</span>        explicitContinuation = false;
+<span class="ln">307</span>      }
+<span class="ln">308</span>    }</code></pre></figure>
+<ul>
+<li>是否继续的依据是<b>内容里的 toolCall 块</b>（L268），不是 <code>stopReason</code>。</li>
+<li><code>stopReason === "length"</code> 时<b>全部工具调用都不执行</b>（L273–279）。</li>
+<li>工具结果同时 push 进 <code>currentContext.messages</code> 和 <code>newMessages</code>（L283–286）。</li>
+<li><code>hasMoreToolCalls = !executedToolBatch.terminate</code>：有工具调用且没被 <code>terminate</code> 叫停才会进入下一轮。</li>
+<li>没有 toolCall 时 <code>hasMoreToolCalls</code> 保持 <code>false</code>——回复是纯文本、<b>包括空回复</b>，都走这条路，不会有任何特殊分支。<span class="tag inf">推断</span>：agent 包（<code>agent-loop.ts</code>、<code>agent.ts</code>）内搜不到「空回复」的特殊处理，我读到的唯一相关处是 pi-ai 的重试正则里有 <code>returned an empty response</code> 这类 provider 错误文案（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/retry.ts#L139-L141">retry.ts:139–141</a>），那是 <code>stopReason = "error"</code> 的情形，不是 <code>stop</code> 的空 content。</li>
+</ul>
+
+<h3>4.5 收尾：<code>finishTurn</code>、steering、再判断</h3>
+<p>L289–307（上方已含）：先把 <code>lastCompletedTurn</code> 设为本轮快照，再调 <code>finishTurn</code>，然后发 <code>turn_end</code>，之后：</p>
+<ul>
+<li><code>decision.action === "end"</code>：发 <code>agent_end</code> 直接 return，<b>不轮询队列</b>（注释：<code>{ action: "end" }</code> ends the run without polling queues）。</li>
+<li>否则记 <code>explicitContinuation = (action === "continue")</code>，再轮询 steering；<b>只要还有工具调用要处理或有 steering，就把 <code>explicitContinuation</code> 清掉</b>——因为这些本来就会触发下一次请求，<code>continue</code> 不应「再多加一轮」。</li>
+<li>回到内层 while 条件：<code>hasMoreToolCalls || pendingMessages.length &gt; 0</code> 为真则下一个 turn。</li>
+</ul>
+<p>AgentSession 给 <code>finishTurn</code> 装的实现（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L973-L983">agent-session.ts:973–983</a>）：先分发扩展的 <code>turn_end</code> 边界，再与此前已有的钩子合并——若原钩子要求 <code>end</code> 则 <code>end</code> 优先，否则任一方要求继续就返回 <code>continue</code>，都没有则 <code>undefined</code>。</p>
+
+<h3>4.6 外层：follow-up 与 <code>explicitContinuation</code></h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L310-L330">packages/agent/src/agent-loop.ts:310–330</a></figcaption><pre><code><span class="ln">310</span>    // Agent would stop here. Check for follow-up messages.
+<span class="ln">311</span>    const followUpMessages = (await config.getFollowUpMessages?.()) || [];
+<span class="ln">312</span>    if (followUpMessages.length &gt; 0) {
+<span class="ln">313</span>      // Set as pending so inner loop processes them
+<span class="ln">314</span>      explicitContinuation = false;
+<span class="ln">315</span>      pendingMessages = followUpMessages;
+<span class="ln">316</span>      continue;
+<span class="ln">317</span>    }
+<span class="ln">318</span>
+<span class="ln">319</span>    // No natural request was selected, so fulfill the continuation decision with one context-only turn.
+<span class="ln">320</span>    if (explicitContinuation) {
+<span class="ln">321</span>      explicitContinuation = false;
+<span class="ln">322</span>      continue;
+<span class="ln">323</span>    }
+<span class="ln">324</span>
+<span class="ln">325</span>    // No more messages, exit
+<span class="ln">326</span>    break;
+<span class="ln">327</span>  }
+<span class="ln">328</span>
+<span class="ln">329</span>  await emit({ type: "agent_end", messages: newMessages });
+<span class="ln">330</span>}</code></pre></figure>
+<ol>
+<li>内层 while 退出，说明「本来要停了」。此时才拉 follow-up；非空则变成 <code>pendingMessages</code>，<code>continue</code> 回外层顶部（<code>hasMoreToolCalls</code> 重置为 <code>true</code>，于是内层 while 一定至少再跑一个 turn）。</li>
+<li>没有 follow-up 但 <code>explicitContinuation</code> 还在：跑一个「只带当前 context、没有新消息」的 turn 来兑现 <code>finishTurn</code> 的 <code>continue</code>。</li>
+<li>都没有：<code>break</code>，发 <code>agent_end(newMessages)</code>。</li>
+</ol>
+<div class="takeaway"><strong>两个出口，两种语义。</strong>L254–265 与 L298–301 两处 <code>return</code> 都自己发了 <code>agent_end</code>，<b>不经过</b> follow-up 检查；只有「自然停止」才走 L329 的 <code>agent_end</code>。读事件流时要意识到：<code>agent_end</code> 出现不等于「队列已空」。</div>
+
+<h2 id="s5">5 · 一个 turn 内：流式接收与消息组装</h2>
+<p><code>streamAssistantResponse</code> 把一次请求拆成四个阶段：</p>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L390-L419">packages/agent/src/agent-loop.ts:390–419</a></figcaption><pre><code><span class="ln">390</span>async function streamAssistantResponse(
+<span class="ln">391</span>  context: AgentContext,
+<span class="ln">392</span>  config: AgentLoopConfig,
+<span class="ln">393</span>  signal: AbortSignal | undefined,
+<span class="ln">394</span>  emit: AgentEventSink,
+<span class="ln">395</span>  streamFunction: StreamFn,
+<span class="ln">396</span>): Promise&lt;AssistantMessage&gt; {
+<span class="ln">397</span>  // Apply context transform if configured (AgentMessage[] → AgentMessage[])
+<span class="ln">398</span>  let messages = context.messages;
+<span class="ln">399</span>  if (config.transformContext) {
+<span class="ln">400</span>    messages = await config.transformContext(messages, signal);
+<span class="ln">401</span>  }
+<span class="ln">402</span>
+<span class="ln">403</span>  // Convert to LLM-compatible messages (AgentMessage[] → Message[])
+<span class="ln">404</span>  const llmMessages = await config.convertToLlm(messages);
+<span class="ln">405</span>
+<span class="ln">406</span>  const llmContext = normalizeContext({ messages: llmMessages });
+<span class="ln">407</span>
+<span class="ln">408</span>  // Resolve API key (important for expiring tokens)
+<span class="ln">409</span>  const resolvedApiKey =
+<span class="ln">410</span>    (config.getApiKey ? await config.getApiKey(config.model.provider) : undefined) || config.apiKey;
+<span class="ln">411</span>
+<span class="ln">412</span>  const response = await streamFunction(config.model, llmContext, {
+<span class="ln">413</span>    ...config,
+<span class="ln">414</span>    apiKey: resolvedApiKey,
+<span class="ln">415</span>    identity: mergeClientIdentity(DEFAULT_AGENT_IDENTITY, config.identity),
+<span class="ln">416</span>    signal,
+<span class="ln">417</span>  });
+<span class="ln">418</span>  // Record the requested level, whichever stream function answered.
+<span class="ln">419</span>  const result = async () =&gt; Object.assign(await response.result(), { thinkingLevel: config.reasoning ?? "off" });</code></pre></figure>
+<ol>
+<li><b>三道变换</b>：<code>transformContext</code>（AgentMessage → AgentMessage）→ <code>convertToLlm</code>（降成标准消息）→ <code>normalizeContext</code>。</li>
+<li><b>动态取 key</b>：<code>getApiKey</code> 每次请求都调，长工具阶段后 OAuth 令牌可能已过期。</li>
+<li><b>调用 <code>streamFn</code></b>，把整个 <code>config</code>（含 model、reasoning、signal 等）展开进选项。传给它的 transcript 里，system prompt 和工具声明由 transcript 中的 system 消息携带，而不是 <code>context.systemPrompt</code> / <code>context.tools</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L19-L26">types.ts:19–26</a>）——这就是 <code>declareToolChanges</code> 存在的原因。<code>StreamFn</code> 的契约是<b>不能抛</b>：失败必须编码成 <code>stopReason: "error" | "aborted"</code> 的最终消息（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L27-L31">types.ts:27–31</a>）。</li>
+<li><b>逐事件组装</b>（下面）。</li>
+</ol>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L421-L479">packages/agent/src/agent-loop.ts:421–479</a></figcaption><pre><code><span class="ln">421</span>  let partialMessage: AssistantMessage | null = null;
+<span class="ln">422</span>  let addedPartial = false;
+<span class="ln">423</span>
+<span class="ln">424</span>  for await (const event of response) {
+<span class="ln">425</span>    switch (event.type) {
+<span class="ln">426</span>      case "start":
+<span class="ln">427</span>        partialMessage = event.partial;
+<span class="ln">428</span>        context.messages.push(partialMessage);
+<span class="ln">429</span>        addedPartial = true;
+<span class="ln">430</span>        await emit({ type: "message_start", message: { ...partialMessage } });
+<span class="ln">431</span>        break;
+<span class="ln">432</span>
+<span class="ln">433</span>      case "text_start":
+<span class="ln">434</span>      case "text_delta":
+<span class="ln">435</span>      case "text_end":
+<span class="ln">436</span>      case "thinking_start":
+<span class="ln">437</span>      case "thinking_delta":
+<span class="ln">438</span>      case "thinking_end":
+<span class="ln">439</span>      case "toolcall_start":
+<span class="ln">440</span>      case "toolcall_delta":
+<span class="ln">441</span>      case "toolcall_end":
+<span class="ln">442</span>        if (partialMessage) {
+<span class="ln">443</span>          partialMessage = event.partial;
+<span class="ln">444</span>          context.messages[context.messages.length - 1] = partialMessage;
+<span class="ln">445</span>          await emit({
+<span class="ln">446</span>            type: "message_update",
+<span class="ln">447</span>            assistantMessageEvent: event,
+<span class="ln">448</span>            message: { ...partialMessage },
+<span class="ln">449</span>          });
+<span class="ln">450</span>        }
+<span class="ln">451</span>        break;
+<span class="ln">452</span>
+<span class="ln">453</span>      case "done":
+<span class="ln">454</span>      case "error": {
+<span class="ln">455</span>        const finalMessage = await result();
+<span class="ln">456</span>        if (addedPartial) {
+<span class="ln">457</span>          context.messages[context.messages.length - 1] = finalMessage;
+<span class="ln">458</span>        } else {
+<span class="ln">459</span>          context.messages.push(finalMessage);
+<span class="ln">460</span>        }
+<span class="ln">461</span>        if (!addedPartial) {
+<span class="ln">462</span>          await emit({ type: "message_start", message: { ...finalMessage } });
+<span class="ln">463</span>        }
+<span class="ln">464</span>        await emit({ type: "message_end", message: finalMessage });
+<span class="ln">465</span>        return finalMessage;
+<span class="ln">466</span>      }
+<span class="ln">467</span>    }
+<span class="ln">468</span>  }
+<span class="ln">469</span>
+<span class="ln">470</span>  const finalMessage = await result();
+<span class="ln">471</span>  if (addedPartial) {
+<span class="ln">472</span>    context.messages[context.messages.length - 1] = finalMessage;
+<span class="ln">473</span>  } else {
+<span class="ln">474</span>    context.messages.push(finalMessage);
+<span class="ln">475</span>    await emit({ type: "message_start", message: { ...finalMessage } });
+<span class="ln">476</span>  }
+<span class="ln">477</span>  await emit({ type: "message_end", message: finalMessage });
+<span class="ln">478</span>  return finalMessage;
+<span class="ln">479</span>}</code></pre></figure>
+<p>消息组装的要点：</p>
+<ul>
+<li><code>start</code>：把 provider 的 <code>partial</code> 直接 push 进 <code>context.messages</code>，并发 <code>message_start</code>（发的是浅拷贝）。</li>
+<li>各种 <code>text_* / thinking_* / toolcall_*</code>：<b>整体替换</b>最后一条消息为新的 <code>partial</code>（不是增量 patch），并发 <code>message_update</code>，其中带着原始 <code>assistantMessageEvent</code>，UI 可据此做增量渲染。注意 <code>toolcall_end</code> 事件在这里<b>只是 UI 事件</b>，不会触发工具执行——工具要等整条回复结束才开始。<span class="tag ok">已确认</span></li>
+<li><code>done</code> / <code>error</code>：等 <code>result()</code> 取最终消息，替换掉 partial（或在没出现过 <code>start</code> 时补发 <code>message_start</code>），发 <code>message_end</code>，返回。<code>result()</code> 会被附上 <code>thinkingLevel</code>。</li>
+<li>L468–478：如果流在没有 <code>done</code>/<code>error</code> 的情况下结束，会走到循环外的兜底路径，同样用 <code>result()</code> 收尾。</li>
+</ul>
+<p>流式阶段没有超时、重试、截断检测逻辑——这些要么在 pi-ai / provider 层（<span class="tag inf">推断</span>，我没展开读 provider 实现），要么在外圈。</p>
+
+<h2 id="s6">6 · 工具调用：解析、准备、并行 / 顺序执行、终止</h2>
+<h3>6.1 选择执行模式</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L518-L533">packages/agent/src/agent-loop.ts:518–533</a></figcaption><pre><code><span class="ln">518</span>async function executeToolCalls(
+<span class="ln">519</span>  currentContext: AgentContext,
+<span class="ln">520</span>  assistantMessage: AssistantMessage,
+<span class="ln">521</span>  config: AgentLoopConfig,
+<span class="ln">522</span>  signal: AbortSignal | undefined,
+<span class="ln">523</span>  emit: AgentEventSink,
+<span class="ln">524</span>): Promise&lt;ExecutedToolCallBatch&gt; {
+<span class="ln">525</span>  const toolCalls = assistantMessage.content.filter((c) =&gt; c.type === "toolCall");
+<span class="ln">526</span>  const hasSequentialToolCall = toolCalls.some(
+<span class="ln">527</span>    (tc) =&gt; currentContext.tools?.find((t) =&gt; t.name === tc.name)?.executionMode === "sequential",
+<span class="ln">528</span>  );
+<span class="ln">529</span>  if (config.toolExecution === "sequential" || hasSequentialToolCall) {
+<span class="ln">530</span>    return executeToolCallsSequential(currentContext, assistantMessage, toolCalls, config, signal, emit);
+<span class="ln">531</span>  }
+<span class="ln">532</span>  return executeToolCallsParallel(currentContext, assistantMessage, toolCalls, config, signal, emit);
+<span class="ln">533</span>}</code></pre></figure>
+<p><code>Agent</code> 的默认 <code>toolExecution</code> 是 <code>"parallel"</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L261">agent.ts:261</a>）。只要配置是 <code>"sequential"</code> 或这批里任一工具声明了 <code>executionMode: "sequential"</code>，整批走顺序。<span class="tag ok">已确认</span></p>
+<h3>6.2 单个调用的三步：prepare → execute → finalize</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L708-L779">packages/agent/src/agent-loop.ts:708–779</a></figcaption><pre><code><span class="ln">708</span>async function prepareToolCall(
+<span class="ln">709</span>  currentContext: AgentContext,
+<span class="ln">710</span>  assistantMessage: AssistantMessage,
+<span class="ln">711</span>  toolCall: AgentToolCall,
+<span class="ln">712</span>  config: ToolCallHooks,
+<span class="ln">713</span>  signal: AbortSignal | undefined,
+<span class="ln">714</span>  tools: readonly AgentTool&lt;any&gt;[] = currentContext.tools ?? [],
+<span class="ln">715</span>): Promise&lt;PreparedToolCall | ImmediateToolCallOutcome&gt; {
+<span class="ln">⋮</span><span class="elide">// … L716–724 省略</span>
+<span class="ln">725</span>  const tool = tools.find((t) =&gt; t.name === toolCall.name);
+<span class="ln">726</span>  if (!tool) {
+<span class="ln">727</span>    return {
+<span class="ln">728</span>      kind: "immediate",
+<span class="ln">729</span>      result: createErrorToolResult(`Tool ${toolCall.name} not found`),
+<span class="ln">730</span>      isError: true,
+<span class="ln">731</span>    };
+<span class="ln">732</span>  }
+<span class="ln">733</span>
+<span class="ln">734</span>  try {
+<span class="ln">735</span>    const preparedToolCall = prepareToolCallArguments(tool, toolCall);
+<span class="ln">736</span>    const validatedArgs = validateToolArguments(tool, preparedToolCall);
+<span class="ln">737</span>    if (config.beforeToolCall) {
+<span class="ln">738</span>      const beforeResult = await config.beforeToolCall(
+<span class="ln">739</span>        {
+<span class="ln">740</span>          assistantMessage,
+<span class="ln">741</span>          toolCall,
+<span class="ln">742</span>          args: validatedArgs,
+<span class="ln">743</span>          context: currentContext,
+<span class="ln">744</span>        },
+<span class="ln">745</span>        signal,
+<span class="ln">746</span>      );
+<span class="ln">747</span>      if (signal?.aborted) {
+<span class="ln">748</span>        return {
+<span class="ln">749</span>          kind: "immediate",
+<span class="ln">750</span>          result: createErrorToolResult("Operation aborted"),
+<span class="ln">751</span>          isError: true,
+<span class="ln">752</span>        };
+<span class="ln">753</span>      }
+<span class="ln">754</span>      if (beforeResult?.block) {
+<span class="ln">755</span>        const result = createErrorToolResult(beforeResult.reason || "Tool execution was blocked");
+<span class="ln">756</span>        if (beforeResult.terminate === true) {
+<span class="ln">757</span>          result.terminate = true;
+<span class="ln">758</span>        }
+<span class="ln">759</span>        return {
+<span class="ln">760</span>          kind: "immediate",
+<span class="ln">761</span>          result,
+<span class="ln">762</span>          isError: true,
+<span class="ln">763</span>        };
+<span class="ln">764</span>      }
+<span class="ln">765</span>    }
+<span class="ln">766</span>    return {
+<span class="ln">767</span>      kind: "prepared",
+<span class="ln">768</span>      toolCall,
+<span class="ln">769</span>      tool,
+<span class="ln">770</span>      args: validatedArgs,
+<span class="ln">771</span>    };
+<span class="ln">772</span>  } catch (error) {
+<span class="ln">773</span>    return {
+<span class="ln">774</span>      kind: "immediate",
+<span class="ln">775</span>      result: createErrorToolResult(error instanceof Error ? error.message : String(error)),
+<span class="ln">776</span>      isError: true,
+<span class="ln">777</span>    };
+<span class="ln">778</span>  }
+<span class="ln">779</span>}</code></pre></figure>
+<p><code>prepareToolCall</code> 的所有失败都变成 <code>kind: "immediate"</code> 的错误结果，<b>不会抛出</b>：</p>
+<table class="rows">
+<thead><tr><th>情形</th><th>结果</th><th>行号</th></tr></thead>
+<tbody>
+<tr><td>已 abort</td><td>直接 <code>"Operation aborted"</code>，<b>跳过钩子</b>，保证每个调用都有结果（#9986）</td><td>L716–724</td></tr>
+<tr><td>找不到工具</td><td><code>Tool X not found</code></td><td>L725–732</td></tr>
+<tr><td>参数预处理 / schema 校验抛错</td><td>错误信息作为结果</td><td>L735–736、L772–777</td></tr>
+<tr><td><code>beforeToolCall</code> 期间被 abort</td><td><code>"Operation aborted"</code></td><td>L747–753</td></tr>
+<tr><td><code>beforeToolCall</code> 返回 <code>block</code></td><td>用 <code>reason</code> 做结果；可带 <code>terminate</code></td><td>L754–764</td></tr>
+<tr><td><code>beforeToolCall</code> 抛异常</td><td>被 try/catch 接住，同样变成错误结果</td><td>L772–777</td></tr>
+</tbody></table>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L824-L860">packages/agent/src/agent-loop.ts:824–860</a></figcaption><pre><code><span class="ln">824</span>async function executePreparedToolCall(
+<span class="ln">825</span>  prepared: PreparedToolCall,
+<span class="ln">826</span>  signal: AbortSignal | undefined,
+<span class="ln">827</span>  onUpdate: ToolUpdateSink,
+<span class="ln">828</span>): Promise&lt;ExecutedToolCallOutcome&gt; {
+<span class="ln">829</span>  const updateEvents: Promise&lt;void&gt;[] = [];
+<span class="ln">830</span>  let acceptingUpdates = true;
+<span class="ln">831</span>  const startedAt = performance.now();
+<span class="ln">832</span>  const elapsed = () =&gt; Math.round(performance.now() - startedAt);
+<span class="ln">833</span>
+<span class="ln">834</span>  try {
+<span class="ln">835</span>    const result = await prepared.tool.execute(
+<span class="ln">836</span>      prepared.toolCall.id,
+<span class="ln">837</span>      prepared.args as never,
+<span class="ln">838</span>      signal,
+<span class="ln">839</span>      (partialResult) =&gt; {
+<span class="ln">840</span>        if (!acceptingUpdates) return;
+<span class="ln">841</span>        updateEvents.push(Promise.resolve(onUpdate(partialResult)));
+<span class="ln">842</span>      },
+<span class="ln">843</span>    );
+<span class="ln">844</span>    const durationMs = elapsed();
+<span class="ln">845</span>    acceptingUpdates = false;
+<span class="ln">846</span>    await Promise.all(updateEvents);
+<span class="ln">847</span>    return { result, isError: result.isError === true, durationMs };
+<span class="ln">848</span>  } catch (error) {
+<span class="ln">849</span>    const durationMs = elapsed();
+<span class="ln">850</span>    acceptingUpdates = false;
+<span class="ln">851</span>    await Promise.all(updateEvents);
+<span class="ln">852</span>    return {
+<span class="ln">853</span>      result: createErrorToolResult(error instanceof Error ? error.message : String(error)),
+<span class="ln">854</span>      isError: true,
+<span class="ln">855</span>      durationMs,
+<span class="ln">856</span>    };
+<span class="ln">857</span>  } finally {
+<span class="ln">858</span>    acceptingUpdates = false;
+<span class="ln">859</span>  }
+<span class="ln">860</span>}</code></pre></figure>
+<p>真正执行时：</p>
+<ul>
+<li><code>tool.execute(id, args, signal, onUpdate)</code> 的 <code>onUpdate</code> 会转成 <code>tool_execution_update</code>；工具结束后会先等所有未完成的 update 事件发完，再返回，保证 update 一定先于 end。</li>
+<li><b>抛异常和 <code>isError: true</code> 都是错误结果</b>，异常信息作为文本内容；错误结果也进入下一轮，由模型自行应对（<code>terminate</code> 未设置）。</li>
+<li><b>执行没有和 abort 竞速</b>：<code>await tool.execute(...)</code> 之后才继续。信号只是传给工具，工具不配合，循环就会等它。<span class="tag ok">已确认</span>（代码里没有 <code>Promise.race</code>）</li>
+</ul>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L862-L913">packages/agent/src/agent-loop.ts:862–913</a></figcaption><pre><code><span class="ln">862</span>async function finalizeExecutedToolCall(
+<span class="ln">863</span>  currentContext: AgentContext,
+<span class="ln">864</span>  assistantMessage: AssistantMessage,
+<span class="ln">865</span>  prepared: PreparedToolCall,
+<span class="ln">866</span>  executed: ExecutedToolCallOutcome,
+<span class="ln">867</span>  config: ToolCallHooks,
+<span class="ln">868</span>  signal: AbortSignal | undefined,
+<span class="ln">869</span>): Promise&lt;FinalizedToolCallOutcome&gt; {
+<span class="ln">870</span>  let result = executed.result;
+<span class="ln">871</span>  let isError = executed.isError;
+<span class="ln">872</span>
+<span class="ln">873</span>  if (config.afterToolCall) {
+<span class="ln">874</span>    try {
+<span class="ln">875</span>      const afterResult = await config.afterToolCall(
+<span class="ln">876</span>        {
+<span class="ln">877</span>          assistantMessage,
+<span class="ln">878</span>          toolCall: prepared.toolCall,
+<span class="ln">879</span>          args: prepared.args,
+<span class="ln">880</span>          result,
+<span class="ln">881</span>          isError,
+<span class="ln">882</span>          context: currentContext,
+<span class="ln">883</span>        },
+<span class="ln">884</span>        signal,
+<span class="ln">885</span>      );
+<span class="ln">886</span>      if (afterResult) {
+<span class="ln">⋮</span><span class="elide">// … L887–898 省略</span>
+<span class="ln">899</span>        isError = afterResult.isError ?? isError;
+<span class="ln">900</span>      }
+<span class="ln">901</span>    } catch (error) {
+<span class="ln">902</span>      result = createErrorToolResult(error instanceof Error ? error.message : String(error));
+<span class="ln">903</span>      isError = true;
+<span class="ln">904</span>    }
+<span class="ln">905</span>  }
+<span class="ln">906</span>
+<span class="ln">907</span>  return {
+<span class="ln">908</span>    toolCall: prepared.toolCall,
+<span class="ln">909</span>    result,
+<span class="ln">910</span>    isError,
+<span class="ln">911</span>    durationMs: executed.durationMs,
+<span class="ln">912</span>  };
+<span class="ln">913</span>}</code></pre></figure>
+<p><code>afterToolCall</code> 可以改写 content / details / usage / terminate / isError；它抛异常则整个结果被替换成错误结果。</p>
+<h3>6.3 顺序执行</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L551-L584">packages/agent/src/agent-loop.ts:551–584</a></figcaption><pre><code><span class="ln">551</span>  for (const toolCall of toolCalls) {
+<span class="ln">552</span>    await emit({
+<span class="ln">553</span>      type: "tool_execution_start",
+<span class="ln">554</span>      toolCallId: toolCall.id,
+<span class="ln">555</span>      toolName: toolCall.name,
+<span class="ln">556</span>      args: toolCall.arguments,
+<span class="ln">557</span>    });
+<span class="ln">558</span>
+<span class="ln">559</span>    const preparation = await prepareToolCall(currentContext, assistantMessage, toolCall, config, signal);
+<span class="ln">560</span>    let finalized: FinalizedToolCallOutcome;
+<span class="ln">⋮</span><span class="elide">// … L561–566 省略</span>
+<span class="ln">567</span>    } else {
+<span class="ln">568</span>      const executed = await executePreparedToolCall(preparation, signal, emitToolExecutionUpdate(toolCall, emit));
+<span class="ln">569</span>      finalized = await finalizeExecutedToolCall(
+<span class="ln">570</span>        currentContext,
+<span class="ln">571</span>        assistantMessage,
+<span class="ln">572</span>        preparation,
+<span class="ln">573</span>        executed,
+<span class="ln">574</span>        config,
+<span class="ln">575</span>        signal,
+<span class="ln">576</span>      );
+<span class="ln">577</span>    }
+<span class="ln">578</span>
+<span class="ln">579</span>    await emitToolExecutionEnd(finalized, emit);
+<span class="ln">580</span>    const toolResultMessage = createToolResultMessage(finalized);
+<span class="ln">581</span>    await emitToolResultMessage(toolResultMessage, emit);
+<span class="ln">582</span>    finalizedCalls.push(finalized);
+<span class="ln">583</span>    messages.push(toolResultMessage);
+<span class="ln">584</span>  }</code></pre></figure>
+<p>顺序模式：每个调用 <code>start → prepare → execute → finalize → end → toolResult 消息</code> 走完才开始下一个，事件完全是线性的。<code>terminate</code> 在整批结束后用 <code>shouldTerminateToolBatch</code> 判断。</p>
+<h3>6.4 并行执行（默认）</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L592-L660">packages/agent/src/agent-loop.ts:592–660</a></figcaption><pre><code><span class="ln">592</span>async function executeToolCallsParallel(
+<span class="ln">593</span>  currentContext: AgentContext,
+<span class="ln">594</span>  assistantMessage: AssistantMessage,
+<span class="ln">595</span>  toolCalls: AgentToolCall[],
+<span class="ln">596</span>  config: AgentLoopConfig,
+<span class="ln">597</span>  signal: AbortSignal | undefined,
+<span class="ln">598</span>  emit: AgentEventSink,
+<span class="ln">599</span>): Promise&lt;ExecutedToolCallBatch&gt; {
+<span class="ln">600</span>  const finalizedCalls: FinalizedToolCallEntry[] = [];
+<span class="ln">601</span>
+<span class="ln">602</span>  for (const toolCall of toolCalls) {
+<span class="ln">603</span>    await emit({
+<span class="ln">604</span>      type: "tool_execution_start",
+<span class="ln">605</span>      toolCallId: toolCall.id,
+<span class="ln">606</span>      toolName: toolCall.name,
+<span class="ln">607</span>      args: toolCall.arguments,
+<span class="ln">608</span>    });
+<span class="ln">609</span>
+<span class="ln">610</span>    const preparation = await prepareToolCall(currentContext, assistantMessage, toolCall, config, signal);
+<span class="ln">⋮</span><span class="elide">// … L611–621 省略</span>
+<span class="ln">622</span>    finalizedCalls.push(async () =&gt; {
+<span class="ln">623</span>      if (signal?.aborted) {
+<span class="ln">⋮</span><span class="elide">// … L624–631 省略</span>
+<span class="ln">632</span>      const executed = await executePreparedToolCall(preparation, signal, emitToolExecutionUpdate(toolCall, emit));
+<span class="ln">633</span>      const finalized = await finalizeExecutedToolCall(
+<span class="ln">634</span>        currentContext,
+<span class="ln">635</span>        assistantMessage,
+<span class="ln">636</span>        preparation,
+<span class="ln">637</span>        executed,
+<span class="ln">638</span>        config,
+<span class="ln">639</span>        signal,
+<span class="ln">640</span>      );
+<span class="ln">641</span>      await emitToolExecutionEnd(finalized, emit);
+<span class="ln">642</span>      return finalized;
+<span class="ln">643</span>    });
+<span class="ln">644</span>  }
+<span class="ln">645</span>
+<span class="ln">646</span>  const orderedFinalizedCalls = await Promise.all(
+<span class="ln">647</span>    finalizedCalls.map((entry) =&gt; (typeof entry === "function" ? entry() : Promise.resolve(entry))),
+<span class="ln">648</span>  );
+<span class="ln">649</span>  const messages: ToolResultMessage[] = [];
+<span class="ln">650</span>  for (const finalized of orderedFinalizedCalls) {
+<span class="ln">651</span>    const toolResultMessage = createToolResultMessage(finalized);
+<span class="ln">652</span>    await emitToolResultMessage(toolResultMessage, emit);
+<span class="ln">653</span>    messages.push(toolResultMessage);
+<span class="ln">654</span>  }
+<span class="ln">655</span>
+<span class="ln">656</span>  return {
+<span class="ln">657</span>    messages,
+<span class="ln">658</span>    terminate: shouldTerminateToolBatch(orderedFinalizedCalls),
+<span class="ln">659</span>  };
+<span class="ln">660</span>}</code></pre></figure>
+<figure class="diagram"><svg viewBox="0 0 900 330" role="img" aria-label="并行工具批次的事件时序" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><text class="al" x="190" y="22">时间 →</text><rect class="n gray" x="20" y="40" width="150" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="95.0" y="62.0">① 准备阶段（顺序）</tspan></text><rect class="n" x="190" y="40" width="100" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="240.0" y="54.0">start A</tspan><tspan x="240.0" y="70.0">prepare A</tspan></text><rect class="n" x="295" y="40" width="100" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="345.0" y="54.0">start B</tspan><tspan x="345.0" y="70.0">prepare B</tspan></text><text class="al" x="410" y="62">全部 prepare 完才开始执行；慢的 beforeToolCall 会拖住所有人</text><rect class="n gray" x="20" y="100" width="150" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="95.0" y="122.0">② 工具 A（耗时长）</tspan></text><rect class="bar" x="410" y="104" width="420" height="26" rx="4"/><text class="t s" text-anchor="middle"><tspan x="620" y="122.0">A.execute() …（可发 tool_execution_update）</tspan></text><rect class="n gray" x="20" y="150" width="150" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="95.0" y="172.0">② 工具 B（耗时短）</tspan></text><rect class="bar b2" x="410" y="154" width="190" height="26" rx="4"/><text class="t s" text-anchor="middle"><tspan x="505" y="172.0">B.execute() → afterToolCall</tspan></text><rect class="n gray" x="20" y="210" width="150" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="95.0" y="232.0">③ 完成即发</tspan></text><rect class="n pi" x="530" y="200" width="150" height="46" rx="6"/><text class="t" text-anchor="middle"><tspan x="605.0" y="220.0">tool_execution_end(B)</tspan><tspan x="605.0" y="236.0">（完成顺序）</tspan></text><rect class="n pi" x="730" y="200" width="150" height="46" rx="6"/><text class="t" text-anchor="middle"><tspan x="805.0" y="220.0">tool_execution_end(A)</tspan><tspan x="805.0" y="236.0">（完成顺序）</tspan></text><path class="a" d="M600,180 L600,200" marker-end="url(#ah)"/><path class="a" d="M830,130 L830,200" marker-end="url(#ah)"/><rect class="n gray" x="20" y="266" width="150" height="34" rx="6"/><text class="t" text-anchor="middle"><tspan x="95.0" y="288.0">④ 全部完成之后</tspan></text><rect class="n tool" x="430" y="262" width="450" height="46" rx="6"/><text class="t" text-anchor="middle"><tspan x="655.0" y="282.0">toolResult 消息按 assistant 源顺序发出</tspan><tspan x="655.0" y="298.0">message_start/end(A) → message_start/end(B)</tspan></text><path class="a" d="M805,246 L805,262" marker-end="url(#ah)"/></svg></figure>
+<ol>
+<li><b>准备阶段严格顺序</b>：按源顺序对每个调用发 <code>tool_execution_start</code> → <code>prepareToolCall</code>。立即失败的（找不到、被拦截、校验失败）当场发 <code>tool_execution_end</code>，不进入并发。</li>
+<li><b>全部 prepare 完才开始执行</b>：<code>finalizedCalls</code> 里存的是还没启动的 thunk，要等 <code>for</code> 循环结束后 <code>Promise.all(finalizedCalls.map(…))</code> 才同时启动。<span class="tag ok">已确认</span>推论：一个很慢的 <code>beforeToolCall</code>（比如等用户批准权限）会推迟<b>所有</b>工具的开始。</li>
+<li>执行时每个 thunk 若发现 <code>signal.aborted</code> 就直接回 <code>"Operation aborted"</code>，否则 <code>execute → finalize → tool_execution_end</code>，所以 <code>tool_execution_end</code> 按<b>完成顺序</b>发。</li>
+<li><code>Promise.all</code> 返回的数组保持<b>源顺序</b>，随后逐个发 toolResult 的 <code>message_start/end</code>。类型文档同样写明了这个契约（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/types.ts#L39-L46">types.ts:39–46</a>）。</li>
+</ol>
+<div class="note"><b>为什么要拆成「完成即发 end、最后按序发消息」？</b><span class="tag inf">推断</span>：UI 想尽快看到每个工具的完成，而 toolResult 消息要落进会话历史，历史里必须与 assistant 中 toolCall 的顺序一致（部分 provider 要求结果与调用顺序对应）。代码和注释都没有解释原因，这是我的解读。</div>
+<h3>6.5 <code>terminate</code> 规则与错误结果的构造</h3>
+<p><code>shouldTerminateToolBatch</code>：批非空且每个最终结果的 <code>terminate === true</code>。因此：被 <code>beforeToolCall</code> 拦截且 <code>terminate: true</code> 的调用也参与这个判断；混入一个普通工具就不会提前结束。<code>createToolResultMessage</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L933-L947">agent-loop.ts:933–947</a>）把结果规整成 <code>role: "toolResult"</code> 消息（<code>content</code> 缺失会被规整成 <code>[]</code>，注释说是为了防止 JS 扩展工具把 <code>null</code> 写进历史）。<code>createErrorToolResult</code> 只是 <code>content: [{type:"text", text: message}]</code> 加空 <code>details</code>，所以模型看到的错误<b>只有文本</b>。</p>
+
+<h2 id="s7">7 · 三个队列语义：steering、follow-up、<code>finishTurn</code> 的 continue</h2>
+<p>三者都是「让循环再跑一轮」的机制，区别在<b>什么时候被看见</b>：</p>
+<table class="rows">
+<thead><tr><th>机制</th><th>入口</th><th>何时被消费</th><th>对当前工具批次</th></tr></thead>
+<tbody>
+<tr><td>steering</td><td><code>Agent.steer()</code> → <code>steeringQueue</code></td><td>起始一次；之后每个 turn 末尾（<code>turn_end</code> 之后）；<code>prepareNextTurn</code> 之后在为空时补一次</td><td>当前 assistant 消息里的工具调用<b>不会被跳过</b>，先执行完</td></tr>
+<tr><td>follow-up</td><td><code>Agent.followUp()</code> → <code>followUpQueue</code></td><td>仅当内层 while 退出（没工具调用且无 steering）</td><td>不打断任何东西</td></tr>
+<tr><td><code>finishTurn</code> → continue</td><td>钩子返回值</td><td>仅当没有任何别的理由继续时，才多跑一个纯 context turn</td><td>—</td></tr>
+</tbody></table>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L149-L180">packages/agent/src/agent.ts:149–180</a></figcaption><pre><code><span class="ln">149</span>class PendingMessageQueue {
+<span class="ln">150</span>  private messages: AgentMessage[] = [];
+<span class="ln">151</span>  public mode: QueueMode;
+<span class="ln">152</span>
+<span class="ln">153</span>  constructor(mode: QueueMode) {
+<span class="ln">154</span>    this.mode = mode;
+<span class="ln">155</span>  }
+<span class="ln">156</span>
+<span class="ln">157</span>  enqueue(message: AgentMessage): void {
+<span class="ln">158</span>    this.messages.push(message);
+<span class="ln">159</span>  }
+<span class="ln">160</span>
+<span class="ln">161</span>  hasItems(): boolean {
+<span class="ln">162</span>    return this.messages.length &gt; 0;
+<span class="ln">163</span>  }
+<span class="ln">164</span>
+<span class="ln">165</span>  peek(): AgentMessage[] {
+<span class="ln">166</span>    if (this.mode === "all") return this.messages.slice();
+<span class="ln">167</span>    const first = this.messages[0];
+<span class="ln">168</span>    return first ? [first] : [];
+<span class="ln">169</span>  }
+<span class="ln">170</span>
+<span class="ln">171</span>  drain(): AgentMessage[] {
+<span class="ln">172</span>    const drained = this.peek();
+<span class="ln">173</span>    this.messages = this.messages.slice(drained.length);
+<span class="ln">174</span>    return drained;
+<span class="ln">175</span>  }
+<span class="ln">176</span>
+<span class="ln">177</span>  clear(): void {
+<span class="ln">178</span>    this.messages = [];
+<span class="ln">179</span>  }
+<span class="ln">180</span>}</code></pre></figure>
+<p><code>PendingMessageQueue.drain()</code> 的行为取决于 <code>mode</code>：<code>"all"</code> 一次取完，<code>"one-at-a-time"</code>（<code>Agent</code> 默认，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L255-L256">agent.ts:255–256</a>）一次只取最旧的一条，其余留给下一个队列检查点。所以连续 steer 两条，在默认设置下会分到两个 turn。</p>
+<p><code>getSteeringMessages</code> 里还有一个 <code>skipInitialSteeringPoll</code> 标志（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L506-L513">agent.ts:506–513</a>）：当 <code>agent.continue()</code> 发现最后一条是 assistant 且 steering 队列非空时，会把这些 steering 当作<b>起始 prompt</b> 送进 <code>runPromptMessages</code>，同时跳过循环开头的首次 steering 轮询，免得同一批消息被取两遍。</p>
+<p><b>AgentSession 这一层的处理。</b><code>steer()</code> / <code>followUp()</code> 经 <code>_queueUserInput</code> 展开技能、模板后，<code>_queueSteer</code> / <code>_queueFollowUp</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2453-L2478">agent-session.ts:2453–2478</a>）一边写 UI 展示用的数组，一边调用 <code>agent.steer()</code> / <code>agent.followUp()</code> 入队。当对应的 user 消息 <code>message_start</code> 时，<code>_handleAgentEvent</code> 会在发事件之前先把它从展示队列里删掉（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1207-L1224">agent-session.ts:1207–1224</a>），这样 UI 看到的队列状态总是最新的。</p>
+
+<h2 id="s8">8 · AgentSession 外圈：后置循环、重试、压缩</h2>
+<p>回到 <code>_startRun</code> 的 <code>while</code>，把它画出来：</p>
+<figure class="diagram"><svg viewBox="0 0 940 720" role="img" aria-label="AgentSession 后置循环" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect class="n pi" x="90" y="10" width="420" height="44" rx="6"/><text class="t" text-anchor="middle"><tspan x="300.0" y="29.0">agent.prompt(messages) / agent.continue() 返回</tspan><tspan x="300.0" y="45.0">此时 agent_end 已发出，_lastAssistantMessage 已记下</tspan></text><path class="a" d="M300,54 L300,80" marker-end="url(#ah)"/><rect class="n" x="90" y="80" width="420" height="40" rx="6"/><text class="t" text-anchor="middle"><tspan x="300.0" y="105.0">_handlePostAgentRun()：取走最后一条 assistant 消息</tspan></text><path class="a" d="M300,120 L300,148" marker-end="url(#ah)"/><polygon class="d" points="300,150.0 480.0,186 300,222.0 120.0,186"/><text class="t" text-anchor="middle"><tspan x="300" y="191.0">abort 已请求 ？</tspan></text><path class="a" d="M480,186 L640,186" marker-end="url(#ah)"/><text class="al" x="545" y="178" text-anchor="start">是</text><rect class="n end" x="640" y="162" width="240" height="48" rx="6"/><text class="t" text-anchor="middle"><tspan x="760.0" y="183.0">return false → 结束</tspan><tspan x="760.0" y="199.0">（_finishCancelledRetry）</tspan></text><path class="a" d="M300,222 L300,250" marker-end="url(#ah)"/><text class="al" x="308" y="242" text-anchor="start">否</text><polygon class="d" points="300,252.0 480.0,294 300,336.0 120.0,294"/><text class="t" text-anchor="middle"><tspan x="300" y="291.0">error 且可重试，且</tspan><tspan x="300" y="307.0">_prepareRetry 返回 true ？</tspan></text><path class="a" d="M480,294 L640,294" marker-end="url(#ah)"/><text class="al" x="545" y="286" text-anchor="start">是</text><rect class="n tool" x="640" y="258" width="240" height="72" rx="6"/><text class="t" text-anchor="middle"><tspan x="760.0" y="283.0">omit 失败尝试（context_edit）</tspan><tspan x="760.0" y="299.0">指数退避（可 abort）</tspan><tspan x="760.0" y="315.0">_failedResponse = message</tspan></text><path class="a" d="M300,336 L300,364" marker-end="url(#ah)"/><text class="al" x="308" y="358" text-anchor="start">否</text><polygon class="d" points="300,364.0 480.0,406 300,448.0 120.0,406"/><text class="t" text-anchor="middle"><tspan x="300" y="403.0">_checkCompaction(message)</tspan><tspan x="300" y="419.0">返回 true ？</tspan></text><path class="a" d="M480,406 L640,406" marker-end="url(#ah)"/><text class="al" x="545" y="398" text-anchor="start">是</text><rect class="n tool" x="640" y="370" width="240" height="72" rx="6"/><text class="t" text-anchor="middle"><tspan x="760.0" y="395.0">overflow（只重试一次）/ threshold</tspan><tspan x="760.0" y="411.0">→ _runAutoCompaction</tspan><tspan x="760.0" y="427.0">返回 willRetry 或 有排队消息</tspan></text><path class="a" d="M300,448 L300,476" marker-end="url(#ah)"/><text class="al" x="308" y="470" text-anchor="start">否</text><polygon class="d" points="300,480.0 480.0,516 300,552.0 120.0,516"/><text class="t" text-anchor="middle"><tspan x="300" y="521.0">agent.hasQueuedMessages() ？</tspan></text><path class="a" d="M480,516 L640,516" marker-end="url(#ah)"/><text class="al" x="545" y="508" text-anchor="start">是</text><rect class="n" x="640" y="492" width="240" height="48" rx="6"/><text class="t" text-anchor="middle"><tspan x="760.0" y="513.0">agent_end 之后才入队的</tspan><tspan x="760.0" y="529.0">steering / follow-up</tspan></text><path class="a" d="M300,552 L300,580" marker-end="url(#ah)"/><text class="al" x="308" y="574" text-anchor="start">否</text><rect class="n" x="90" y="580" width="420" height="48" rx="6"/><text class="t" text-anchor="middle"><tspan x="300.0" y="601.0">_runBeforeSettleBoundary()</tspan><tspan x="300.0" y="617.0">扩展 agent_before_settle 可要求继续</tspan></text><path class="a" d="M510,604 L640,604" marker-end="url(#ah)"/><text class="al" x="560" y="596" text-anchor="start">是</text><rect class="n" x="640" y="580" width="240" height="48" rx="6"/><text class="t" text-anchor="middle"><tspan x="760.0" y="609.0">要求继续，或仍有排队消息</tspan></text><path class="a" d="M300,628 L300,658" marker-end="url(#ah)"/><text class="al" x="308" y="650" text-anchor="start">否 → break</text><rect class="n end" x="90" y="658" width="420" height="44" rx="6"/><text class="t" text-anchor="middle"><tspan x="300.0" y="685.0">finally：flush 排队消息 → _emitAgentSettled()</tspan></text><path class="a" d="M880,294 L910,294"/><path class="a" d="M880,406 L910,406"/><path class="a" d="M880,516 L910,516"/><path class="a" d="M880,604 L910,604"/><path class="a" d="M910,604 L910,32 L720,32" marker-end="url(#ah)"/><text class="al" x="928" y="330" transform="rotate(90 928 330)">agent.continue() → 回到顶部</text></svg></figure>
+<h3>8.1 <code>_handlePostAgentRun</code></h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2086-L2122">packages/coding-agent/src/core/agent-session.ts:2086–2122</a></figcaption><pre><code><span class="ln">2086</span>  private async _handlePostAgentRun(): Promise&lt;boolean&gt; {
+<span class="ln">2087</span>    const message = this._lastAssistantMessage;
+<span class="ln">2088</span>    this._lastAssistantMessage = undefined;
+<span class="ln">2089</span>    if (this._agentRunAbortRequested) {
+<span class="ln">2090</span>      this._finishCancelledRetry();
+<span class="ln">2091</span>      return false;
+<span class="ln">2092</span>    }
+<span class="ln">2093</span>    if (!message) return this.agent.hasQueuedMessages();
+<span class="ln">2094</span>
+<span class="ln">2095</span>    if (this._isRetryableError(message) &amp;&amp; (await this._prepareRetry(message))) {
+<span class="ln">2096</span>      if (this._agentRunAbortRequested) this._finishCancelledRetry();
+<span class="ln">2097</span>      this._failedResponse = message;
+<span class="ln">2098</span>      return !this._agentRunAbortRequested;
+<span class="ln">2099</span>    }
+<span class="ln">2100</span>    if (this._agentRunAbortRequested) {
+<span class="ln">2101</span>      this._finishCancelledRetry();
+<span class="ln">2102</span>      return false;
+<span class="ln">2103</span>    }
+<span class="ln">2104</span>
+<span class="ln">2105</span>    if (message.stopReason === "error" &amp;&amp; this._retryAttempt &gt; 0) {
+<span class="ln">2106</span>      this._emit({
+<span class="ln">2107</span>        type: "auto_retry_end",
+<span class="ln">2108</span>        success: false,
+<span class="ln">2109</span>        attempt: this._retryAttempt,
+<span class="ln">2110</span>        finalError: message.errorMessage,
+<span class="ln">2111</span>      });
+<span class="ln">2112</span>      this._retryAttempt = 0;
+<span class="ln">2113</span>    }
+<span class="ln">2114</span>
+<span class="ln">2115</span>    if (await this._checkCompaction(message)) {
+<span class="ln">2116</span>      return !this._agentRunAbortRequested;
+<span class="ln">2117</span>    }
+<span class="ln">2118</span>
+<span class="ln">2119</span>    // The low-level loop drains both queues before agent_end. Messages queued by
+<span class="ln">2120</span>    // agent_end handlers require a fresh run before pre-settlement handlers fire.
+<span class="ln">2121</span>    return !this._agentRunAbortRequested &amp;&amp; this.agent.hasQueuedMessages();
+<span class="ln">2122</span>  }</code></pre></figure>
+<ol>
+<li>取走并清空 <code>_lastAssistantMessage</code>（<code>message_end</code> 时在 <code>_handleAgentEvent</code> 里记下，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1261-L1263">agent-session.ts:1261–1263</a>）——所以重试 / 压缩判断的永远是<b>本次运行的最后一条 assistant 消息</b>。</li>
+<li>abort 已请求 → 结束。没有 assistant 消息 → 只看队列。</li>
+<li>先重试、再压缩、最后看队列。每一步为真都返回 <code>true</code>，外层执行 <code>agent.continue()</code>。</li>
+</ol>
+<h3>8.2 重试：<code>_isRetryableError</code> → <code>_prepareRetry</code></h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3931-L3935">packages/coding-agent/src/core/agent-session.ts:3931–3935</a></figcaption><pre><code><span class="ln">3931</span>  private _isRetryableError(message: AssistantMessage): boolean {
+<span class="ln">3932</span>    // Context overflow is handled by compaction, not retry.
+<span class="ln">3933</span>    if (isContextOverflow(message, (this._modelForMessage(message) ?? this.model)?.contextWindow ?? 0)) return false;
+<span class="ln">3934</span>    return isRetryableAssistantError(message);
+<span class="ln">3935</span>  }</code></pre></figure>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3984-L4024">packages/coding-agent/src/core/agent-session.ts:3984–4024</a></figcaption><pre><code><span class="ln">3984</span>  private async _prepareRetry(message: AssistantMessage): Promise&lt;boolean&gt; {
+<span class="ln">3985</span>    const settings = this.settingsManager.getRetrySettings();
+<span class="ln">3986</span>    if (!settings.enabled) {
+<span class="ln">3987</span>      return false;
+<span class="ln">3988</span>    }
+<span class="ln">3989</span>
+<span class="ln">3990</span>    this._retryAttempt++;
+<span class="ln">3991</span>
+<span class="ln">⋮</span><span class="elide">// … L3992–3996 省略</span>
+<span class="ln">3997</span>
+<span class="ln">3998</span>    const delayMs = retryDelayMs(settings, this._retryAttempt);
+<span class="ln">3999</span>
+<span class="ln">4000</span>    this._emit({
+<span class="ln">4001</span>      type: "auto_retry_start",
+<span class="ln">4002</span>      attempt: this._retryAttempt,
+<span class="ln">4003</span>      maxAttempts: settings.maxRetries,
+<span class="ln">4004</span>      delayMs,
+<span class="ln">4005</span>      errorMessage: message.errorMessage || "Unknown error",
+<span class="ln">4006</span>    });
+<span class="ln">4007</span>
+<span class="ln">4008</span>    // Keep the failed attempt in raw history while durably omitting it from model projection.
+<span class="ln">4009</span>    this._omitRecoveryAttempt(message);
+<span class="ln">4010</span>
+<span class="ln">4011</span>    // Wait with exponential backoff (abortable)
+<span class="ln">4012</span>    this._retryAbortController = new AbortController();
+<span class="ln">4013</span>    try {
+<span class="ln">4014</span>      await sleep(delayMs, this._retryAbortController.signal);
+<span class="ln">4015</span>    } catch {
+<span class="ln">4016</span>      // Aborted during sleep - emit end event so UI can clean up
+<span class="ln">4017</span>      this._finishCancelledRetry();
+<span class="ln">4018</span>      return false;
+<span class="ln">4019</span>    } finally {
+<span class="ln">4020</span>      this._retryAbortController = undefined;
+<span class="ln">4021</span>    }
+<span class="ln">4022</span>
+<span class="ln">4023</span>    return true;
+<span class="ln">4024</span>  }</code></pre></figure>
+<ul>
+<li><b>什么算可重试：</b><code>stopReason === "error"</code> 且 <code>errorMessage</code> 命中可重试正则（过载、限流、5xx、网络类等，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/retry.ts#L37-L62">retry.ts:37–62</a>），并且<b>不是上下文溢出</b>（溢出走压缩）、不命中「不可重试的 provider 限额」正则（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/retry.ts#L322-L327">retry.ts:322–327</a>）。</li>
+<li><b>默认参数：</b><code>enabled: true</code>，<code>maxRetries: 3</code>，<code>baseDelayMs: 2000</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/settings-defaults.ts#L18-L25">settings-defaults.ts:18–25</a>）；延迟 = <code>base · 2^(attempt−1)</code>，封顶 <code>maxAgentDelayMs</code>（默认 60 s，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/retry.ts#L198-L202">retry.ts:198–202</a>）。按默认值即 2 s、4 s、8 s。</li>
+<li><b><code>_omitRecoveryAttempt</code></b>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1335-L1363">agent-session.ts:1335–1363</a>）：对失败的 assistant 消息，以及紧随其后属于它的 toolResult，各追加一条 <code>context_edit(targetId, null)</code> 条目，然后 <code>_refreshFinalizedContext()</code> 把 <code>agent.state.messages</code> 重建为新的投影。<b>原始历史仍在 JSONL 里</b>，只是模型视角里不再出现；这也使得 <code>agent.continue()</code> 看到的最后一条不再是 assistant（<span class="tag inf">推断</span>：依据是 <code>continue()</code> 对最后一条为 assistant 会报错的检查，加上 <code>agent.state.messages</code> 被换成投影；我没有去读投影逻辑本身）。</li>
+<li>退避是可中断的 <code>sleep</code>（<code>_retryAbortController</code>），中断时发 <code>auto_retry_end</code>（<code>"Retry cancelled"</code>）。</li>
+<li><b>计数复位：</b>任何 <code>stopReason !== "error"</code> 的 assistant <code>message_end</code> 立即发 <code>auto_retry_end(success)</code> 并清零（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1268-L1277">agent-session.ts:1268–1277</a>），避免计数在多个 LLM 调用间累积。</li>
+<li>重试时会记 <code>_failedResponse</code>，下一次 <code>prepareRequest</code> 把它作为 <code>reason: "retry"</code> 传给模型路由（仅虚拟模型会用到，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L906-L915">agent-session.ts:906–915</a>）。</li>
+</ul>
+<h3>8.3 压缩：三个入口，四种触发</h3>
+<table class="rows">
+<thead><tr><th>入口</th><th>触发</th><th>是否重试</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>运行前 <code>_prepareRun</code></td><td>对上一条 assistant 做 <code>_checkCompaction(…, false)</code>（包含被 abort 的）</td><td>不 <code>continue()</code></td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2036-L2039">L2036–2039</a></td></tr>
+<tr><td>回合之间 <code>prepareNextTurn</code></td><td>估算投影后的 token 超阈值（threshold）</td><td>无需重试，下一次请求用压缩后的上下文</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L863-L872">L863–872</a></td></tr>
+<tr><td>运行后 <code>_checkCompaction</code> · overflow</td><td>显式上下文溢出错误，或 usage 超窗口，或可恢复的 <code>length</code></td><td><b>只重试一次</b>（<code>_overflowRecoveryAttempted</code>）</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3195-L3265">L3195–3265</a></td></tr>
+<tr><td>运行后 <code>_checkCompaction</code> · threshold</td><td><code>contextTokens &gt; contextWindow − reserveTokens</code>（默认 reserve 16384）</td><td>不重试，除非队列里有消息</td><td><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3267-L3302">L3267–3302</a>；<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/compaction/compaction.ts#L267-L270">compaction.ts:267–270</a></td></tr>
+</tbody></table>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3221-L3265">packages/coding-agent/src/core/agent-session.ts:3221–3265</a></figcaption><pre><code><span class="ln">3221</span>    const explicitOverflow = assistantMessage.stopReason === "error" &amp;&amp; isContextOverflow(assistantMessage);
+<span class="ln">3222</span>    const contextOverflow =
+<span class="ln">3223</span>      sameModel &amp;&amp;
+<span class="ln">3224</span>      ((explicitOverflow &amp;&amp; assistantRetainedForExplicitRecovery) ||
+<span class="ln">3225</span>        (assistantUsageMatchesProjection &amp;&amp; isContextOverflow(assistantMessage, contextWindow)));
+<span class="ln">3226</span>    const recoverableLength =
+<span class="ln">3227</span>      sameModel &amp;&amp; assistantIsProjected &amp;&amp; isRecoverableLength(assistantMessage, messageModel.maxTokens);
+<span class="ln">3228</span>    if (contextOverflow || recoverableLength) {
+<span class="ln">3229</span>      const willRetry = assistantMessage.stopReason !== "stop";
+<span class="ln">3230</span>
+<span class="ln">3231</span>      // Case 2: the response completed successfully. Compact, but do not retry because
+<span class="ln">3232</span>      // agent.continue() cannot continue from a completed assistant response.
+<span class="ln">3233</span>      if (!willRetry) {
+<span class="ln">3234</span>        return await this._runAutoCompaction("overflow", false);
+<span class="ln">3235</span>      }
+<span class="ln">3236</span>
+<span class="ln">3237</span>      if (this._overflowRecoveryAttempted) {
+<span class="ln">⋮</span><span class="elide">// … L3238–3256 省略</span>
+<span class="ln">3257</span>      }
+<span class="ln">3258</span>
+<span class="ln">3259</span>      // Persistently omit the selected final attempt before post-run recovery compaction.
+<span class="ln">3260</span>      this._overflowRecoveryAttempted = true;
+<span class="ln">3261</span>      this._omitRecoveryAttempt(assistantMessage);
+<span class="ln">3262</span>      const retry = await this._runAutoCompaction("overflow", willRetry);
+<span class="ln">3263</span>      if (retry) this._failedResponse = assistantMessage;
+<span class="ln">3264</span>      return retry;
+<span class="ln">3265</span>    }</code></pre></figure>
+<p>细节：</p>
+<ul>
+<li><b>三类自动情形</b>（源码 docstring，<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3150-L3158">L3150–3158</a>）：①overflow 且可重试：移除失败的 assistant 消息，压缩，再重试一次；②overflow 但回复其实成功了（<code>stopReason === "stop"</code>）：压缩但<b>不重试</b>，保留已完成的回复；③threshold：压缩，不重试。</li>
+<li><b>可恢复的 <code>length</code></b>：<code>isRecoverableLength = stopReason === "length" 且 usage.output &lt; 期望的 maxTokens</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/ai/src/utils/overflow.ts#L189-L191">overflow.ts:189–191</a>）——输出<b>没</b>碰到模型自己的输出上限，说明是上下文窗口把输出挤短了，压缩后重试有意义；碰到上限则不是压缩能救的。</li>
+<li><b>陈旧保护：</b>消息时间早于最新压缩边界、或来自另一个模型，都跳过检查；防止刚压缩完又被旧 usage 触发。</li>
+<li><b>压缩本身</b>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3315-L3462">agent-session.ts:3315–3462</a>）：<code>prepareCompaction</code> → 扩展 <code>session_before_compact</code>（可取消或提供自定义结果）→ 默认摘要生成 → <code>appendCompaction</code> → <code>_refreshFinalizedContext()</code> → <code>session_compact</code> 事件。成功时 <code>willRetry</code> 为真返回 true，否则返回 <code>agent.hasQueuedMessages()</code>：压缩期间排的消息要靠一次 <code>continue()</code> 送出去。</li>
+</ul>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L3423-L3429">packages/coding-agent/src/core/agent-session.ts:3423–3429</a></figcaption><pre><code><span class="ln">3423</span>      this._emit({ type: "compaction_end", reason, result, aborted: false, willRetry });
+<span class="ln">3424</span>
+<span class="ln">3425</span>      if (willRetry) return true;
+<span class="ln">3426</span>
+<span class="ln">3427</span>      // Auto-compaction can complete while follow-up/steering/custom messages are waiting.
+<span class="ln">3428</span>      // Continue once so queued messages are delivered.
+<span class="ln">3429</span>      return this.agent.hasQueuedMessages();</code></pre></figure>
+<h3>8.4 <code>agent_before_settle</code></h3>
+<p>全部判断都为假后，<code>_runBeforeSettleBoundary</code>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2124-L2146">agent-session.ts:2124–2146</a>）给扩展最后一次机会：<code>agent_before_settle</code> 处理器可以写 boundary 草稿并要求继续（需 <code>canContinue</code>，否则报告「无效的继续」）；没有处理器就只看队列。之后 <code>finally</code> 里 flush 挂起消息并 <code>_emitAgentSettled()</code>。</p>
+
+<h2 id="s9">9 · 事件与中断（abort）</h2>
+<h3>9.1 事件如何流动</h3>
+<ol>
+<li>循环里每个 <code>emit(event)</code> 都被 <code>await</code>；<code>Agent.processEvents</code> 先<b>归约内部状态</b>（<code>streamingMessage</code>、<code>messages.push</code>、<code>pendingToolCalls</code>、<code>errorMessage</code>），再<b>逐个 await 监听器</b>（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L575-L622">agent.ts:575–622</a>）。</li>
+<li>AgentSession 构造时订阅了 Agent（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L572">agent-session.ts:572</a>），它的 <code>_handleAgentEvent</code>：先发扩展事件和公共事件，再在 <code>message_end</code> 时<b>持久化</b>（<code>appendMessage</code> / <code>appendCustomMessageEntry</code>），记 <code>_lastAssistantMessage</code>，复位重试计数；<code>turn_end</code> 时 flush 挂起的 custom 消息（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L1190-L1289">agent-session.ts:1190–1289</a>）。</li>
+<li><code>agent_end</code> 只表示不会再有循环事件；Agent 要等 <code>agent_end</code> 监听器都跑完、<code>finishRun()</code> 清理后才算空闲（<a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent.ts#L568-L574">agent.ts:568–574</a>）。</li>
+</ol>
+<p>下面是「读 a.txt 并总结」这种带一次工具调用的运行，在源码里的确切事件顺序（由 L111–135、L250–330、L540–590 推得，<span class="tag ok">已确认</span>）：</p>
+<pre><code>agent_start
+turn_start                                  ← runAgentLoop 发的第 1 个 turn_start
+message_start / message_end   (user)
+message_start (assistant, partial)
+message_update × N   (text / thinking / toolcall_* …)
+message_end   (assistant, stopReason=toolUse)
+tool_execution_start (read)
+tool_execution_update × 0..N
+tool_execution_end   (read)
+message_start / message_end   (toolResult)
+turn_end                                    ← 第 1 个 turn 结束
+turn_start                                  ← 第 2 个 turn（prepareNextTurn 之后）
+message_start (assistant) … message_end (stopReason=stop)
+turn_end
+agent_end                                   ← 自然停止，L329</code></pre>
+<h3>9.2 abort 在每一层做什么</h3>
+<figure class="code"><figcaption><a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/agent-session.ts#L2664-L2674">packages/coding-agent/src/core/agent-session.ts:2664–2674</a></figcaption><pre><code><span class="ln">2664</span>  async abort(): Promise&lt;void&gt; {
+<span class="ln">2665</span>    if (this._isAgentRunActive) {
+<span class="ln">2666</span>      this._agentRunAbortRequested = true;
+<span class="ln">2667</span>    }
+<span class="ln">2668</span>    this.abortRetry();
+<span class="ln">2669</span>    this.abortCompaction();
+<span class="ln">2670</span>    this.abortBranchSummary();
+<span class="ln">2671</span>    if (this._isBeforeSettle) this._abortDuringBeforeSettle = true;
+<span class="ln">2672</span>    this.agent.abort();
+<span class="ln">2673</span>    await this.waitForIdle();
+<span class="ln">2674</span>  }</code></pre></figure>
+<table class="rows">
+<thead><tr><th>层</th><th>动作</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>AgentSession</td><td>设 <code>_agentRunAbortRequested</code>；中断重试退避、压缩、分支摘要；调 <code>agent.abort()</code>；<code>await waitForIdle()</code></td><td>L2664–2674</td></tr>
+<tr><td>Agent</td><td><code>abort()</code> 触发 <code>activeRun.abortController</code>，同一个 signal 传给 <code>runAgentLoop</code>、钩子、<code>streamFn</code>、工具</td><td>agent.ts:350–351</td></tr>
+<tr><td>流式阶段</td><td>依赖 <code>streamFn</code> 履约：返回 <code>stopReason: "aborted"</code> 的最终消息 → 循环硬退出</td><td>types.ts:27–31、agent-loop.ts:254–265</td></tr>
+<tr><td>工具准备</td><td>已 abort 的调用<b>跳过钩子</b>，直接回 <code>"Operation aborted"</code></td><td>agent-loop.ts:716–724</td></tr>
+<tr><td>工具执行中</td><td>signal 传给 <code>execute</code>；<b>循环不强杀</b>，等工具返回</td><td>agent-loop.ts:835–843</td></tr>
+<tr><td>后置循环</td><td>每一步都检查 <code>_agentRunAbortRequested</code>，为真就 break；<code>finally</code> 里补发被取消的重试结束事件</td><td>L2007–2018</td></tr>
+<tr><td>启动期 abort</td><td>在 <code>before_agent_start</code> 期间请求的 abort，会在 <code>agent_start</code> 事件处补一次 <code>agent.abort()</code></td><td>L1191–1193</td></tr>
+</tbody></table>
+<p><span class="tag inf">推断</span>：工具批次全部返回（被 abort 的工具通常抛错或返回错误结果）之后，循环仍会进入下一个 turn 去请求模型；此时 signal 已 aborted，<code>streamFn</code> 按契约应返回 <code>aborted</code>，于是走硬退出。这是根据代码结构得出的路径，我没有在真实 provider 上验证每个 provider 是否都立即返回。</p>
+
+<h2 id="s10">10 · 边界情况速查</h2>
+<div class="table-scroll"><table class="rows">
+<thead><tr><th>场景</th><th>循环里发生什么</th><th>外圈（AgentSession）</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>工具抛异常 / 返回 <code>isError</code></td><td>变成错误结果消息，<code>terminate</code> 不置位，下一轮模型看到并应对</td><td>无特殊处理</td><td>agent-loop.ts:848–856</td></tr>
+<tr><td>工具不存在 / 参数校验失败</td><td><code>immediate</code> 错误结果；并行时当场发 <code>tool_execution_end</code></td><td>—</td><td>:725–732、:772–777</td></tr>
+<tr><td>被 <code>beforeToolCall</code> 拦截</td><td>以 <code>reason</code> 为结果；<code>terminate: true</code> 可参与批终止</td><td>扩展 <code>tool_call</code> 处理器抛错 = 阻断</td><td>:754–764；session:745–768</td></tr>
+<tr><td>并行 vs 顺序</td><td>默认并行；任一工具声明 sequential 则整批顺序</td><td>—</td><td>:526–531</td></tr>
+<tr><td>只有部分工具 <code>terminate</code></td><td>不终止，继续下一轮</td><td>—</td><td>:690–692</td></tr>
+<tr><td>流中被 abort</td><td><code>stopReason: aborted</code> → 硬退出，不看队列</td><td>retry 不处理 aborted；压缩检查跳过 aborted（预检除外）</td><td>:254–265；session:3174</td></tr>
+<tr><td>工具执行中被 abort</td><td>等工具返回；未启动的并行工具回 <code>Operation aborted</code></td><td>—</td><td>:622–631、:716–724</td></tr>
+<tr><td><code>length</code> 且有工具调用</td><td>全部不执行，各回「未执行，请带完整参数重发」错误结果，循环继续</td><td>已写入的错误结果参与后续投影</td><td>:273–279、:481–513</td></tr>
+<tr><td><code>length</code> 且无工具调用</td><td>自然结束（无特殊分支）</td><td><code>isRecoverableLength</code> 为真则压缩并重试一次</td><td>session:3226–3265</td></tr>
+<tr><td>空回复（<code>stop</code> 且 content 为空）</td><td>没有 toolCall → 自然结束；循环内无空回复检查 <span class="tag inf">推断</span></td><td>非 error，不触发重试；空的 error 文案（provider 返回 empty response）按错误重试</td><td>:267–271；retry.ts:139–141</td></tr>
+<tr><td>provider 返回 <code>error</code></td><td>硬退出，不读队列</td><td>可重试则 omit + 退避 + <code>continue()</code>，最多 3 次</td><td>session:2095–2099</td></tr>
+<tr><td>循环内抛异常（转换器 / 钩子 / streamFn 违约）</td><td>向上冒泡到 <code>runWithLifecycle</code></td><td><code>handleRunFailure</code> 合成 error / aborted 消息，外圈按普通 error 处理</td><td>agent.ts:533–558</td></tr>
+<tr><td>排队消息在 error 之后仍在队列</td><td>硬退出没读它们</td><td><code>hasQueuedMessages()</code> 为真 → <code>continue()</code></td><td>session:2093、:2121</td></tr>
+</tbody></table></div>
+
+<h2 id="s11">11 · 想深改？改哪里、会牵动什么</h2>
+<p>这一节的「牵动面」多数是我读完源码后的<b>归纳推断</b>（标为 <span class="tag inf">推断</span>）；「改哪里」是确凿的源码位置。</p>
+<div class="table-scroll"><table class="rows">
+<thead><tr><th>想做什么</th><th>改哪里</th><th>会牵动什么</th></tr></thead>
+<tbody>
+<tr><td><b>边流边执行工具</b>（不等整条回复结束）</td><td><code>streamAssistantResponse</code> 的 <code>toolcall_end</code> 分支（agent-loop.ts:439–451）+ <code>executeToolCalls*</code></td><td><span class="tag inf">推断</span>：①<code>length</code> 截断只有流结束才知道，早启动的工具无法撤回，要重写 L273–279 的保护；②toolResult 现在必须在 assistant <code>message_end</code> 之后落盘，提前执行会改变持久化顺序；③<code>tool_execution_*</code> 与 <code>message_*</code> 的事件顺序契约变了，UI 与扩展都受影响；④abort 语义要处理「流和工具同时在跑」。</td></tr>
+<tr><td><b>改变「是否继续」的判据</b></td><td>L268–287（toolCall 判断）、L295–326（<code>finishTurn</code> / steering / follow-up）</td><td>先问能不能用 <code>finishTurn</code> 钩子做到——它是官方出口（<code>end</code> / <code>continue</code>）；直接改循环条件会同时动到 <code>explicitContinuation</code>、<code>agent_end.messages</code> 的含义，以及 AgentSession 里「<code>agent_end</code> 之后只可能剩 agent_end 后入队的消息」这一假设（agent-session.ts:2119–2121 的注释）。</td></tr>
+<tr><td><b>改工具调度</b>（并发上限、资源冲突、分组）</td><td><code>executeToolCalls</code>（L518–533）与 <code>executeToolCallsParallel</code>（L592–660）</td><td>必须保持两条顺序契约：<code>tool_execution_end</code> 按完成顺序、toolResult 消息按源顺序（types.ts:39–46）；<code>terminate</code> 规则；abort 下未启动调用的「Operation aborted」补齐（L716–724、L622–631）：每个 toolCall 都必须有对应的 toolResult。<span class="tag inf">推断</span>：源码在 <code>_omitRecoveryAttempt</code> 的注释里提到「孤立的 toolResult 会让下一次请求失败（#11227）」，说明 pi 很在意调用与结果成对；反方向（有调用无结果）多半同样会被 provider 拒绝，但我没有验证。</td></tr>
+<tr><td><b>调整重试策略</b>（更多错误类型、不同退避、跨模型降级）</td><td><code>_isRetryableError</code>、<code>_prepareRetry</code>（agent-session.ts:3931、3984）、<code>retry.ts</code> 的正则与 <code>retryDelayMs</code>、<code>settings-defaults.ts</code></td><td>重试通过 <code>context_edit</code> 改会话树，会影响历史回放和导出；<code>agent_end.willRetry</code>（L1235、L1291）要同步，否则 UI 误判；<code>auto_retry_*</code> 事件消费者（TUI / RPC）。若把重试挪进循环内部，会失去「<code>agent_end</code> 就是一次尝试的边界」这一性质。<span class="tag inf">推断</span></td></tr>
+<tr><td><b>新增压缩触发</b></td><td><code>_checkCompaction</code>（后置）、<code>prepareNextTurn</code> 包装（回合间）、<code>prepareRequest</code>（虚拟模型）三处</td><td>三处共用 <code>_runAutoCompaction</code>；改阈值要同时考虑陈旧 usage 保护（L3185–3193、L3283–3294）和 <code>_overflowRecoveryAttempted</code> 的复位位点（user <code>message_start</code>、非 error/length 的 assistant <code>message_end</code>）。</td></tr>
+<tr><td><b>回传训练 / 评测数据</b></td><td>订阅 <code>message_end</code> 与 <code>tool_execution_end</code>；或读 SessionManager 的 JSONL</td><td><span class="tag inf">推断</span>：<code>message_end</code> 是 pi 中「一条消息成为事实」的稳定点（持久化也挂在这里，L1238–1258）；注意重试被 omit 的尝试和压缩前的历史在 JSONL 里保留、但不在模型投影里——导出时要决定取哪一种视图。</td></tr>
+<tr><td><b>换消息模型 / 自定义消息类型</b></td><td><code>CustomAgentMessages</code> 声明合并 + <code>convertToLlm</code>（messages.ts:157–205）</td><td>每新增一种消息都要同时处理：<code>convertToLlm</code>、持久化分支（agent-session.ts:1238–1259，不在列表里的类型“persisted elsewhere”）、压缩的 token 估算。</td></tr>
+</tbody></table></div>
+
+<h2 id="s12">12 · 与 dsh、Codex 的差异速览</h2>
+<p>这一节只做速览，数据取自配套课程的「三内核对照表」（<code>reference/kernel-comparison.html</code> 的第 1 节；dsh <code>841f76d</code>、Codex <code>081295b</code>，同样锁定 commit，行号与证据都在那里）。</p>
+<div class="table-scroll"><table>
+<thead><tr><th>维度</th><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+<tbody>
+<tr><td>循环形态</td><td>双层 while：内层一轮 = 一个 turn，外层靠 follow-up 唤醒</td><td><code>turn ⊃ step</code>（一次请求加它的工具）；<code>inbox</code> 有 next-step / next-turn 队列</td><td><code>run_turn</code> + <code>run_sampling_request</code>；<code>SamplingRequestResult{needs_follow_up}</code></td></tr>
+<tr><td>工具何时开始</td><td>整条回复结束后；先顺序 prepare，再并发 execute（默认并行）</td><td>消息落日志后交给 <code>ctx.tools.execute</code>；并发上限默认 10</td><td>每个输出项一结束就派发 future，和后续流并行；并行工具读锁、其余写锁</td></tr>
+<tr><td>继续条件</td><td>有 toolCall 且未全体 terminate，或有 steering / follow-up；<code>finishTurn</code> 可强制停或续</td><td>工具结果还需再请求一次，或 inbox 有 next-step 输入；结束前跑 <code>agent/turn-stopping</code></td><td><code>needs_follow_up || has_pending_input</code>；Stop hook 可拦下结束</td></tr>
+<tr><td>截断</td><td><code>length</code>：整批工具回错误结果，不执行</td><td>max-tokens：step 结束，不执行工具，对整个 turn 粘性</td><td>超限就走压缩后继续</td></tr>
+<tr><td>错误与重试</td><td>循环内不重试；<code>AgentSession</code> 运行结束后判断，默认 3 次</td><td><code>agent/request-error</code> waterfall，由插件返回 retry</td><td>采样函数内重试：流 5 次、请求 4 次</td></tr>
+<tr><td>事实来源</td><td>JSONL 会话树，每次请求前投影灌回循环</td><td>日志是唯一事实来源</td><td>本文未对比</td></tr>
+</tbody></table></div>
+<p class="note">dsh / Codex 列只引用已有的对照结论，没有在本文里重新核对源码；若要引用具体行号，请回到对应课程页。<span class="tag inf">说明</span></p>
+
+<h2 id="s13">13 · 自测题</h2>
+<div class="recall" data-key="pi-run-loop-whiteboard"><div class="prompt">先写再看：不看上文，默写 <code>runLoop</code> 的双层循环——内层条件是什么？哪些情况直接 return？follow-up 和 <code>explicitContinuation</code> 分别在什么时候被看见？</div>
+<div class="answer"><p>内层：<code>hasMoreToolCalls || pendingMessages.length &gt; 0</code>，一次迭代一个 turn。直接 return：①回复 <code>error</code>/<code>aborted</code>；②<code>finishTurn</code> 返回 <code>end</code>（都自己发 <code>agent_end</code>，不看队列）。内层退出后：先取 follow-up，非空则变 pending 回外层；否则若 <code>explicitContinuation</code> 还在，就跑一个纯 context turn；都没有才 <code>break</code> 并发 <code>agent_end</code>。steering 则是每个 turn 末尾轮询一次。</p></div></div>
+<div class="quiz" data-quiz='{"question": "并行模式下工具 A 很慢、工具 B 很快（A 在 assistant 消息里排第一）。事件顺序是怎样的？", "choices": ["B 的 end 先发，结果消息按 A、B 序", "A 的 end 先发，B 要等 A 完成后发", "end 和结果消息都是按各自完成的先后顺序发", "end 和结果消息都按各自在源里的先后顺序发"], "answer": 0, "ok": "tool_execution_end 在每个工具 finalize 后立即发（完成顺序）；Promise.all 之后 toolResult 消息按源顺序发（agent-loop.ts:622-660）。", "bad": "看 executeToolCallsParallel：end 事件在 thunk 里发，所以按完成顺序；toolResult 消息在 Promise.all 之后按源顺序发。"}'></div>
+<div class="quiz" data-quiz='{"question": "一批三个工具调用里，两个结果带 terminate: true，第三个没有。循环会怎样？", "choices": ["不会提前结束，而是会继续再请求模型来看这些结果", "只要多数结果带 terminate 就提前结束", "只要最后一个结果带 terminate 就结束", "只要任意一个结果带 terminate 就结束"], "answer": 0, "ok": "shouldTerminateToolBatch 要求每个最终结果都为 true（agent-loop.ts:690-692）；有一个不是，hasMoreToolCalls 仍为 true。", "bad": "shouldTerminateToolBatch 用的是 every(...)：必须全部带 terminate 才提前结束。"}'></div>
+<div class="quiz" data-quiz='{"question": "用户在模型流式输出时连发一条 steering 和一条 follow-up。它们大致何时进入上下文？", "choices": ["steering 本轮末进入，follow-up 停下后进", "follow-up 本轮末进入，steering 停下后进", "两者都在流式输出一结束的瞬间，就被直接插进当前这条回复里面", "两者都要等到 agent_end 事件之后才会新开一次运行"], "answer": 0, "ok": "steering 在每个 turn 的 turn_end 之后轮询（L304）；follow-up 只在内层 while 退出后才取（L311）。", "bad": "看 runLoop：L304 每轮末尾取 steering；L311 内层 while 退出后才取 follow-up。"}'></div>
+<div class="quiz" data-quiz='{"question": "模型回复以 length 结束，且内容里没有任何工具调用。谁来决定要不要恢复？", "choices": ["循环自然结束，由会话层判断能否压缩后重试", "循环自己立刻重发请求，直到输出变完整为止", "循环把它当成 error，走指数退避重试", "循环发出 aborted 事件等用户确认"], "answer": 0, "ok": "循环里 length 只影响工具调用；无工具调用就自然结束。_checkCompaction 里 isRecoverableLength 为真才压缩并只重试一次（agent-session.ts:3226-3265）。", "bad": "agent-loop.ts:273-279 只对有 toolCall 的 length 特殊处理；之后由 AgentSession._checkCompaction 判断。"}'></div>
+<div class="quiz" data-quiz='{"question": "pi 重试一次失败的请求时，对失败的那条 assistant 消息做了什么？", "choices": ["追加 context_edit，原始历史保留视角抹掉", "从 JSONL 会话文件里把这条消息彻底地物理删除掉", "仍然留在原来的上下文里面，并且在其后追加一条重试提示", "只改写它的 stopReason，让它看起来像是成功"], "answer": 0, "ok": "_omitRecoveryAttempt 对失败消息及其 toolResult 写 context_edit(targetId, null)，再刷新投影（agent-session.ts:1335-1363）。", "bad": "看 _omitRecoveryAttempt：它追加 context_edit 条目，不删原始历史，只让投影里不再包含它们。"}'></div>
+<div class="quiz" data-quiz='{"question": "用户按 Esc 时，一个正在运行的、完全不理会 signal 的慢工具会怎样？", "choices": ["不会强杀它，要一直等到这个工具自己返回之后再继续往下走", "用 Promise.race 放弃它，并回一条错误结果", "抛异常，由 handleRunFailure 终止运行", "由 AgentSession 直接杀掉这个工具的子进程"], "answer": 0, "ok": "executePreparedToolCall 只是 await tool.execute(...)，没有与 abort 竞速（agent-loop.ts:835-843）；尚未启动的工具则回 Operation aborted。", "bad": "看 agent-loop.ts:835-843：没有 race。signal 只是传给工具，工具不配合就得等它。"}'></div>
+
+<footer class="nav"><span>来源：<code>earendil-works/pi @ 4fcd17e9…</code> · 读于 2026-12-03 · 所有行号对应该 commit</span><span>配套课程：Harness 运行时内核（pi / dsh / Codex 对照）</span></footer>
+
+<h2 id="s14">14 · 未确认清单与推断说明</h2>
+<ul>
+<li><b>空回复</b>（<code>stopReason: "stop"</code> 但 content 为空）：agent 包内没有特殊处理，是我基于「搜不到」得出的结论；没有逐个读 pi-ai 各 provider 实现，不排除 provider 层会把空回复转成 error。</li>
+<li><b><code>stopReason</code> 的 <code>"pending"</code> 与 <code>"deferred"</code></b>：agent 包内没有分支处理，<code>AssistantMessage.deferred</code>（<code>DeferredHandle</code>）的实际流程（谁来 resolve、何时变成 final）未读，不在本文范围。</li>
+<li><b>provider 层的重试</b>：设置里还有 <code>retry.provider.maxRetryDelayMs</code> 与 <code>retryAssistantCall</code>（pi-ai），这里只展开了 AgentSession 层的 <code>_prepareRetry</code>。两层如何叠加（是否可能 3 × N 次）未验证。</li>
+<li><b>abort 后的实际路径</b>：「工具返回后循环仍会再请求一次、由 streamFn 返回 aborted 收尾」是依据代码结构与 <code>StreamFn</code> 契约做的推断，没有实测。</li>
+<li><b>压缩摘要生成</b>（<code>compact()</code>、<code>prepareCompaction</code> 的切点算法）、<b>分支摘要</b>、<b>虚拟模型路由</b>、<b>扩展 boundary 机制的细节</b>：只读了与触发 / 返回值有关的部分。</li>
+<li><b>「改哪里、牵动什么」</b>里标 <span class="tag inf">推断</span> 的条目，是基于代码结构的归纳，不是已验证的改动结果；真要改请先跑 <code>packages/agent</code> 与 <code>packages/coding-agent</code> 的测试再评估。</li>
+<li>dsh / Codex 差异速览引用的是前序课程已核对的结论，本文没有重新读它们的源码。</li>
+</ul>
+
+</div>
+<script>
+/**
+ * 选择题组件（立即反馈）。
+ * 用法：<div class="quiz" data-quiz='{"question":"…","choices":["…","…"],"answer":0,"ok":"…","bad":"…"}'></div>
+ * choices 第 answer 项为正确答案；渲染时打乱顺序。选项应等长，避免靠格式猜答案（构建脚本会检查）。
+ */
+(function () {
+  function mount(el) {
+    var cfg;
+    try { cfg = JSON.parse(el.getAttribute("data-quiz")); } catch (e) { el.textContent = "测验配置有误"; return; }
+    var lens = cfg.choices.map(function (c) { return [...c].length; });
+    if (Math.min.apply(null, lens) !== Math.max.apply(null, lens)) console.warn("quiz: 选项长度不一致", cfg.question, lens);
+    el.innerHTML = '<div class="q"></div><div class="choices"></div><div class="feedback" aria-live="polite"></div>';
+    el.querySelector(".q").textContent = cfg.question;
+    var box = el.querySelector(".choices"), fb = el.querySelector(".feedback");
+    var order = cfg.choices.map(function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; });
+    order.forEach(function (i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "choice"; b.textContent = cfg.choices[i]; b.dataset.i = i;
+      b.addEventListener("click", function () {
+        box.querySelectorAll("button").forEach(function (x) {
+          x.disabled = true;
+          if (+x.dataset.i === cfg.answer) x.classList.add("correct");
+        });
+        var ok = i === cfg.answer;
+        if (!ok) b.classList.add("wrong");
+        fb.className = "feedback " + (ok ? "ok" : "bad");
+        fb.textContent = (ok ? "对。" : "不对。") + (ok ? cfg.ok : cfg.bad);
+      });
+      box.appendChild(b);
+    });
+  }
+  document.querySelectorAll(".quiz[data-quiz]").forEach(mount);
+})();
+
+</script>
+<script>
+/**
+ * 先写再看：默写框 + 揭示参考答案。草稿存在本浏览器 localStorage，不上传。
+ * 用法：<div class="recall" data-key="唯一键"><div class="prompt">题目</div><div class="answer">参考答案 HTML</div></div>
+ */
+(function () {
+  document.querySelectorAll(".recall[data-key]").forEach(function (el) {
+    var key = "hri-pi-run-loop:" + el.getAttribute("data-key");
+    var ta = document.createElement("textarea");
+    ta.placeholder = "先凭记忆写，再点「对照参考」。";
+    ta.value = localStorage.getItem(key) || "";
+    ta.addEventListener("input", function () { localStorage.setItem(key, ta.value); });
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = "对照参考";
+    btn.addEventListener("click", function () { el.classList.toggle("revealed"); btn.textContent = el.classList.contains("revealed") ? "收起参考" : "对照参考"; });
+    var ans = el.querySelector(".answer");
+    el.insertBefore(ta, ans); el.insertBefore(btn, ans);
+  });
+})();
+
+</script>
+</body>
+</html>
