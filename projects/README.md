@@ -13,4 +13,5 @@
 - [Agent 基础设施](<agent-infra/INDEX.md>) — Agent 基础设施专项工作区：记录支撑 Agent 运行的底层设施，包括沙箱、执行环境、调度、可观测性、连接器与凭据权限等方面的调研和决策。
 - [英语词汇](2026-11-30--english-vocabulary/INDEX.md) — 阅读中的单词、语境义与用法。
 - [AI 工作流与最佳实践](<2026-12-15--ai-%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5/INDEX.md>) — 记录 AI 工作流与最佳实践相关的事：外部从业者的实践、自己的研发流程观测与改进。
+- [2026\-12\-18\-\-ai\-news/INDEX.md](<2026-12-18--ai-news/INDEX.md>)
 <!-- edges-entries-local:end -->
