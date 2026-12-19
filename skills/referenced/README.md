@@ -14,3 +14,9 @@
 - [edges\-dream](<../../.agents/skills/edges-dream/SKILL.md>) — Edges 的复盘机制（dream）：调用 edges\-observe 取运行痕迹，在路径内部去重， 对 skill、记忆或规则、例程定义提出 Harness 改进候选，并走既有笔记和任务出口。 可单独加载跑一次，也可由 dream 例程按时刻调用。当用户要复盘一台主机在一段时间内的 运行情况，或 dream 例程到点执行时加载。运行正文写 .edges/dream/\<routine\-name\>/\<YYYY\-MM\-DDTHH\-mm\-ss\+HH\-mm\>/。接入或拉取痕迹用 edges\-observe；创建 dream 例程用 edges\-create\-dream\-routine。
 - [edges\-observe](<../../.agents/skills/edges-observe/SKILL.md>) — 观察层：把 Agent 运行痕迹写进后端（连通），并按时间窗口把痕迹读出来（拉取）。 当用户要接入或修复运行追踪，或要按时间窗口拉取一台主机的运行痕迹时加载本 skill。 两个后端：Langfuse 与本地 session；一条 dream 例程显式二选一，不设默认，不允许 both。 写入侧按表面打开 references：本机 Codex、Cursor、Claude Code、OpenCode、Pi， Codex Cloud、Cursor Cloud、Grok Bot 导出。拉取侧：Langfuse 用 references/pull\-langfuse.md， 本地 session 用 references/pull\-session.md；原始痕迹只落主机本地 ~/.local/share/edges/observe/，不进 git。复盘与改进候选走 edges\-dream； 创建 dream 例程用 edges\-create\-dream\-routine。还没确定表面或后端时不要装插件、改配置或写密钥。
 <!-- edges-entries-local:end -->
+
+## 本目录下的外部引用 skill（手工登记）
+
+用户指定把外部第三方 skill 放在 `skills/referenced/<name>/`。本节为手工登记，位于 `edges-entries-local` 标记之外，不受 edges 索引刷新影响；各目录内的 `SOURCE.md` 记录具体来源、版本与同步方式。
+
+- [last30days](last30days/SKILL.md) — 最近 30 天多源调研 skill。来源仓库：<https://github.com/mvanhorn/last30days-skill>；tag：`v5.0.1`；commit：`38a6cfb52081aa77c3bf9264cc254bc959d3903a`；许可证：MIT；来源说明：[SOURCE.md](last30days/SOURCE.md)。
