@@ -5,6 +5,7 @@
 | 阶段 | 可选参考的 skill | 适用场景 |
 | --- | --- | --- |
 | 全程通用 | `skills/managed/grill-plan-and-publish/` | 需要先理清取舍、细化方案并交付可审查链接时 |
+| 全程通用 | `skills/referenced/html-plan/` | 方案已成形，只需做成中文页面交给用户审阅和批注时 |
 | 全程通用 | `skills/referenced/handoff/` | 换人或换 Agent 接着做，需要交接文档时 |
 | 1.1 环境初始化 | `.agents/skills/edges-onboarding/` | 需要接入 Edges 时 |
 | 1.1 环境初始化 | `.agents/skills/edges-observe/` | 需要接上运行痕迹记录时 |
@@ -32,5 +33,12 @@
 | 6.3 复盘，产出 future work | `.agents/skills/edges-create-dream-routine/` | 需要为复盘设置定时 dream 例程时 |
 | 6.3 复盘，产出 future work | `skills/managed/grill-plan-and-publish/` | 规划下一轮、需要先理清取舍并交付可审查链接时 |
 | 收尾或交接 | `skills/managed/agent-workspace-cleanup/` | 工作区磁盘紧张、需要清理无用 worktree 时 |
+
+## 人类审查的交付方式
+
+| 审查对象 | 可选方式 |
+| --- | --- |
+| 审文档、方案与取舍（需求文档、产品文档、技术方案、优化取舍、复盘与下一轮规划） | 需要多轮发问理清时，可参考 `skills/managed/grill-plan-and-publish/`；方案已成形、只需交给用户审阅和批注时，也可单独用中文 `skills/referenced/html-plan/` 打包，再通过 `edges artifacts publish` 发布链接 |
+| 审可交互产物与界面（粗糙原型、视觉设计稿、MVP 代码原型、体验评测） | 可直接审真实产物本身；配套的讲解 HTML（如 4.3 讲解说明）或评测页，可按需直接用 `edges artifacts publish` 发布可访问链接 |
 
 `skills/managed/grill-plan-and-publish/` 内部会用到 `skills/referenced/grill-with-docs/`、`skills/referenced/grilling/`、`skills/referenced/domain-modeling/`、`skills/referenced/research/` 和 `skills/referenced/html-plan/`，按它自身的依赖说明准备即可。

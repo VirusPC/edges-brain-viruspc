@@ -12,6 +12,8 @@ description: 从 0 到 1 的需求研发流程。由人指挥 Agent 队逐步完
 ## 通用约定
 
 - 凡是需要先理清取舍、细化方案并交付可审查链接的环节，都可选参考 `skills/managed/grill-plan-and-publish/`：先检索记忆、按轮 grill、适时调研，再把每轮问题和建议做成中文 html-plan 发布给用户审查。
+- 审文档、方案与取舍（如需求文档、产品文档、技术方案、优化取舍、复盘与下一轮规划）时：需要多轮发问理清，可选 `skills/managed/grill-plan-and-publish/`；方案已成形、只需交给用户审阅和批注时，也可单独用中文 `skills/referenced/html-plan/` 打包，再通过 `edges artifacts publish` 发布链接。
+- 审可交互产物与界面（如粗糙原型、视觉设计稿、MVP 代码原型、体验评测）时：可直接审真实产物本身；配套的讲解 HTML（如 4.3 讲解说明）或评测页，可按需直接用 `edges artifacts publish` 发布可访问链接。
 - 各阶段可参考的配套 skill 见 [references/skill-map.md](references/skill-map.md)。这些 skill 都按需选用。
 
 ## 1. 准备
