@@ -22,6 +22,7 @@ description: 从 0 到 1 的需求研发流程。由人指挥 Agent 队逐步完
 
 - 准备本次需要的 skill 和沙箱。需要接入 Edges 时，做 edges onboarding。
 - 接上运行痕迹记录。使用 Edges 时，接上 edges observe，供后面复盘。这样后面的模拟采访和确认 topic 也会留下痕迹。
+- 使用 Edges 时，如需把个人大脑或外部 harness 的规范与 skill 挂入当前项目，可搭配 `edges compose`；准备多轮迭代时，可为该项目建立对应的 Edges Project。
 - 做一次很小的能力摸底：快速 eval，了解当前模型和 harness 在本次会用到的编程、设计、研究等能力上的表现。可以参考流行 benchmark，但不要扩成完整榜单评测。记下结果，供后面分工。
 
 ### 1.2 规划排期节奏，并设置 routine 提醒
@@ -45,6 +46,8 @@ description: 从 0 到 1 的需求研发流程。由人指挥 Agent 队逐步完
 
 记下已知的目标、约束和期望产出。如果已经给了产品形态、场景或人群，原样保留，不在这一步改写。标明哪些已经确定，哪些留给后面调研再判断。
 
+可选：使用 Edges 时，可在对应 Project 下用 edges-memory-ask 检索、用 edges-memory-remember 沉淀调研结论、决策与经验。
+
 topic 经用户确认后，再进入下一步。
 
 ### 2.2 需求和产品调研，产出需求文档
@@ -63,6 +66,7 @@ topic 经用户确认后，再进入下一步。
 - 写清这轮不做什么。
 - 写清本轮验证什么、怎样算通过。
 - 可选：需要理清产品范围与优先级取舍并交付可审查链接时，可参考 `skills/managed/grill-plan-and-publish/`。
+- 可选：使用 Edges 时，可按需把拆解出的任务落成 Edges Tasks，并归入对应 Project。
 
 用户审查通过后，再进入下一步。
 
@@ -91,6 +95,8 @@ topic 经用户确认后，再进入下一步。
 技术方案只覆盖已经确认要做的核心链路，不先铺一套用不上的架构。用户审查通过后，再进入下一步。
 
 可选：需要理清技术选型取舍并交付可审查链接时，可参考 `skills/managed/grill-plan-and-publish/`。
+
+可选：使用 Edges 时，可按需把技术方案拆出的任务落成 Edges Tasks，并归入对应 Project。
 
 ### 4.3 MVP，产出代码原型和讲解说明
 
@@ -124,6 +130,8 @@ topic 经用户确认后，再进入下一步。
 
 可选：优化取舍需要先理清并交付可审查链接时，可参考 `skills/managed/grill-plan-and-publish/`。
 
+可选：使用 Edges 时，可按需把待优化项落成 Edges Tasks，并归入对应 Project。
+
 ## 6. 交付与收尾
 
 这一段的核心是拿收益、拿反馈，并做整轮复盘。面向外部用户时完整执行；如果主要是给自己用或限时练习，6.1 和 6.2 只保留适用部分，或直接进入 6.3。
@@ -146,3 +154,4 @@ topic 经用户确认后，再进入下一步。
 - 结合这一轮的过程痕迹、收益和反馈做复盘。使用 Edges 时，用 edges-dream，并结合 observe 留下的痕迹。
 - 产出 future work，由用户决定下一轮是继续放大使用、回流优化、回到需求改方向，还是止损停下，并标明下一轮从哪一步重新进入。
 - 可选：规划下一轮、需要先理清取舍并交付可审查链接时，可参考 `skills/managed/grill-plan-and-publish/`。
+- 可选：使用 Edges 时，可按需把复盘产出的下一轮 future work 落成 Edges Tasks，并归入对应 Project。
