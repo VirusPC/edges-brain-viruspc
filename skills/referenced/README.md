@@ -20,3 +20,5 @@
 用户指定把外部第三方 skill 放在 `skills/referenced/<name>/`。本节为手工登记，位于 `edges-entries-local` 标记之外，不受 edges 索引刷新影响；各目录内的 `SOURCE.md` 记录具体来源、版本与同步方式。
 
 - [last30days](last30days/SKILL.md) — 最近 30 天多源调研 skill。来源仓库：<https://github.com/mvanhorn/last30days-skill>；tag：`v5.0.1`；commit：`38a6cfb52081aa77c3bf9264cc254bc959d3903a`；许可证：MIT；来源说明：[SOURCE.md](last30days/SOURCE.md)。
+- [html-plan](html-plan/SKILL.md) — 把实现计划写成一页可交互 HTML：论断树（why › what › how › where），每条论断配一个证据，决策点放在它改变的那条论断上。来源仓库：<https://github.com/anthropics/claude-plugins-community>；上游路径：`html-plan/skills/html-plan/`；拷贝 commit：`06ec7b6a0a82bdc4bec44bd82d4368c42f20d7c1`；许可证：Apache-2.0；来源说明：[SOURCE.md](html-plan/SOURCE.md)。
+- [correct](correct/SKILL.md) — 当操作者反复纠正 agent 同一个错误，或想用 `/correct` 让 agent 反思自己的错误并把检查固化下来时使用。来源仓库：<https://github.com/cursor/plugins>；上游路径：`pstack/skills/correct/`；上游文件最后变更 commit：`e5136d82418d2db3165ea1050d17577cd618cc05`；许可证：MIT；来源说明：[SOURCE.md](correct/SOURCE.md)。
