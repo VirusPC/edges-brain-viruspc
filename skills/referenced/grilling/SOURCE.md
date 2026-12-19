@@ -55,6 +55,6 @@ git -C "$UPSTREAM_DIR" rev-parse "$REF^{commit}"
 
 同步后：
 
-1. 用输出的新 SHA 更新本文件与 `skills/referenced/README.md` 手工登记小节中的 commit 和安装日期。五个来自同一上游的目录（`grill-with-docs`、`domain-modeling`、`research`、`grilling`、`prototype`）一起同步到同一个 commit。
+1. 用输出的新 SHA 更新本文件与 `skills/referenced/README.md` 手工登记小节中的 commit 和安装日期。七个来自同一上游的目录（`grill-with-docs`、`domain-modeling`、`research`、`grilling`、`prototype`、`handoff`、`loop-me`）一起同步到同一个 commit。
 2. 若上游 `skills/productivity/grilling/` 以后自带了 `LICENSE`，先人工核对再调整保留清单。
 3. 用 `git diff` 检查改动，确认没有 `.git` 或真实密钥混入。
