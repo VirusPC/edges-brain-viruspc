@@ -14,14 +14,15 @@ description: 当用户要先把一个方案或任务细化清楚再动手时使�
 | 依赖 | 检查 | 在线安装 |
 | --- | --- | --- |
 | edges-memory-ask | 当前 Agent 能加载 edges-memory-ask skill，或能按工作范围的 AGENTS.md 索引检索记忆 | 随 edges 提供；缺 edges 命令时先装 edges CLI（见 edges-onboarding 行） |
-| grill-with-docs | 当前 Agent 能加载 grill-with-docs skill | `npx skills@1.7.2 add mattpocock/skills --skill grill-with-docs --skill domain-modeling --skill research -y` |
-| domain-modeling | 当前 Agent 能加载 domain-modeling skill | 同上一条命令 |
-| research | 当前 Agent 能加载 research skill | 同上一条命令 |
+| grill-with-docs | 当前 Agent 能加载 grill-with-docs skill，或本脑仓有 `skills/referenced/grill-with-docs/` | 用本脑仓 `skills/referenced/grill-with-docs/`；在线安装：`npx skills@1.7.2 add mattpocock/skills --skill grill-with-docs --skill domain-modeling --skill research --skill grilling -y` |
+| domain-modeling | 当前 Agent 能加载 domain-modeling skill，或本脑仓有 `skills/referenced/domain-modeling/` | 用本脑仓 `skills/referenced/domain-modeling/`；在线安装同上一条命令 |
+| research | 当前 Agent 能加载 research skill，或本脑仓有 `skills/referenced/research/` | 用本脑仓 `skills/referenced/research/`；在线安装同上一条命令 |
 | html-plan | 当前 Agent 能加载 html-plan skill，且其目录下有 `runtime/pack.mjs`；或本脑仓有 `skills/referenced/html-plan/`（含 `runtime/pack.mjs` 与 `SOURCE.md`） | `npx skills@1.7.2 add https://github.com/anthropics/claude-plugins-community/tree/06ec7b6a0a82bdc4bec44bd82d4368c42f20d7c1/html-plan --skill html-plan -y` |
+| grilling | 当前 Agent 能加载 grilling skill，或本脑仓有 `skills/referenced/grilling/`（grill-with-docs 会调用它） | 用本脑仓 `skills/referenced/grilling/`；在线安装同 grill-with-docs 一条命令 |
 | node | `node -v` | 按运行环境安装 Node.js |
 | edges CLI | `edges --version`；发布还要 `edges artifacts publish --help` | 读取 https://raw.githubusercontent.com/VirusPC/edges/main/packages/skills/edges-onboarding/SKILL.md （edges-onboarding），按其中的 CLI 安装步骤执行 |
 
-- grill-with-docs、domain-modeling、research 来自同一仓库，缺几个就用同一条命令一起装。
+- grill-with-docs、domain-modeling、research、grilling 来自同一仓库 mattpocock/skills，缺几个就用同一条命令一起装。grill-with-docs 会调用 grilling，所以上面的安装命令也带上 `--skill grilling`。本脑仓 `skills/referenced/` 下已收有这四个 skill 的上游原样副本，来源见各自的 `SOURCE.md`，可直接用。
 - html-plan 用 Thariq 的版本，来源是 anthropics/claude-plugins-community。URL 固定到 commit `06ec7b6a0a82bdc4bec44bd82d4368c42f20d7c1`，与本脑仓 `skills/referenced/html-plan/SOURCE.md` 记录的拷贝 commit 一致。该上游仓库已标弃用。本脑仓 `skills/referenced/html-plan/` 是同一上游的原样副本，可直接用。skills.sh 上同名的 plannotator/effective-html 的 html-plan 是另一个 skill。
 - 安装器统一用 `skills@1.7.2`。
 

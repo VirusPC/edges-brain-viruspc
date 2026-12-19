@@ -1,0 +1,60 @@
+# grilling 来源说明
+
+本目录安装的是外部第三方 skill `grilling`，按「把 managed skill 依赖的外部第三方 skill 收进 `skills/referenced/`」的要求放入本仓 `skills/referenced/grilling/`，不是本仓自研维护的 managed skill。除本文件 `SOURCE.md` 和从上游仓库根目录复制的 `LICENSE` 外，本目录其余文件均为上游原样文件（`SKILL.md`、`agents/openai.yaml`），未修改 `SKILL.md` 正文，也不包含 `.git`。
+
+- 上游仓库：<https://github.com/mattpocock/skills>
+- 上游 skill 路径：`skills/productivity/grilling/`
+- 安装 commit：`6634aff3416b6cd9cc6ac825ab68349096ff35eb`（上游 `main`，2026-12-19 北京时间；安装时的最新发布 tag `v1.3.2` 指向 `d1478fcb140db0b93c0c8df17bcfd311844749d0`，该目录在 `v1.3.2` 之后有更新，故按 `main` 的这一 commit 安装）
+- 该目录在安装 commit 上的最后一次变更：`1fffdf0c54d934d4cde43044cdf7477ec5284dfd`（2026-12-09 北京时间）
+- 许可证：MIT（上游仓库根目录 `LICENSE`，Copyright (c) 2026 Matt Pocock；上游 `package.json` 同标 MIT）
+- 安装日期：2026-12-20
+- 引入原因：`skills/referenced/grill-with-docs/SKILL.md` 要求调用它，属于 grill-plan-and-publish 的间接依赖。
+
+## 依赖
+
+上游目录内没有对其它 skill 的调用。
+
+## 许可证
+
+上游 `skills/productivity/grilling/` 目录内没有 `LICENSE` 文件。本目录顶层的 `LICENSE` 是把上游仓库根目录 `LICENSE`（MIT 许可原文）原样复制而来。`SOURCE.md` 与 `LICENSE` 是本仓附加的来源与许可说明文件，不属于上游 `skills/productivity/grilling/` 内容。
+
+## 安装方式
+
+1. 克隆上游仓库并检出安装 commit `6634aff3416b6cd9cc6ac825ab68349096ff35eb`。
+2. 执行 `git archive 6634aff3416b6cd9cc6ac825ab68349096ff35eb skills/productivity/grilling LICENSE` 导出 `skills/productivity/grilling/` 与根目录 `LICENSE`。
+3. 把 `skills/productivity/grilling/` 的全部内容原样拷入 `skills/referenced/grilling/`，再把 `LICENSE` 复制到 `skills/referenced/grilling/LICENSE`。
+4. 新增本文件 `SOURCE.md`；上游文件未作任何改动。已逐文件与该 commit 的 git tree 比对一致。
+
+## 同步上游
+
+在本仓根目录、且已核验当前任务自己的 worktree 与分支后执行（把 `REF` 改为目标 commit 或发布 tag）：
+
+```bash
+REF=6634aff3416b6cd9cc6ac825ab68349096ff35eb
+UPSTREAM_DIR=/tmp/mattpocock-skills-upstream
+SRC=skills/productivity/grilling
+DEST=skills/referenced/grilling
+
+if [ -d "$UPSTREAM_DIR/.git" ]; then
+  git -C "$UPSTREAM_DIR" fetch --tags origin
+else
+  git clone https://github.com/mattpocock/skills "$UPSTREAM_DIR"
+fi
+
+TMP_DIR="$(mktemp -d)"
+git -C "$UPSTREAM_DIR" archive "$REF" "$SRC" LICENSE | tar -x -C "$TMP_DIR"
+
+# 清空旧的上游文件但保留本仓 SOURCE.md 与顶层 LICENSE，再原样拷入新版
+find "$DEST" -mindepth 1 -maxdepth 1 ! -name SOURCE.md ! -name LICENSE -exec rm -rf {} +
+cp -R "$TMP_DIR/$SRC/." "$DEST/"
+cp "$TMP_DIR/LICENSE" "$DEST/LICENSE"
+rm -rf "$TMP_DIR"
+
+git -C "$UPSTREAM_DIR" rev-parse "$REF^{commit}"
+```
+
+同步后：
+
+1. 用输出的新 SHA 更新本文件与 `skills/referenced/README.md` 手工登记小节中的 commit 和安装日期。五个来自同一上游的目录（`grill-with-docs`、`domain-modeling`、`research`、`grilling`、`prototype`）一起同步到同一个 commit。
+2. 若上游 `skills/productivity/grilling/` 以后自带了 `LICENSE`，先人工核对再调整保留清单。
+3. 用 `git diff` 检查改动，确认没有 `.git` 或真实密钥混入。
