@@ -87,6 +87,7 @@
 - [放开\_edges\_dream\_对\_edges\_目录的限制让整个\_edges\_目录可自进化增改删](<backlog/2026-12-13--%E6%94%BE%E5%BC%80-edges-dream-%E5%AF%B9-edges-%E7%9B%AE%E5%BD%95%E7%9A%84%E9%99%90%E5%88%B6%E8%AE%A9%E6%95%B4%E4%B8%AA-edges-%E7%9B%AE%E5%BD%95%E5%8F%AF%E8%87%AA%E8%BF%9B%E5%8C%96%E5%A2%9E%E6%94%B9%E5%88%A0/INDEX.md>) — edges\-dream 目前的改进候选限制偏死，新建和删除都没有约定。放开整个 .edges/ 目录，允许增、改、删三类候选，统一走 PR 由人合并生效，只保留极简底线。
 - [复盘产物拆成模板化数据\_html\_展示降低\_review\_成本](<backlog/2026-12-13--%E5%A4%8D%E7%9B%98%E4%BA%A7%E7%89%A9%E6%8B%86%E6%88%90%E6%A8%A1%E6%9D%BF%E5%8C%96%E6%95%B0%E6%8D%AE-HTML-%E5%B1%95%E7%A4%BA%E9%99%8D%E4%BD%8E-review-%E6%88%90%E6%9C%AC/INDEX.md>) — 日复盘前期用纯 Markdown 快速跑通且好用，现在该打磨：后续把复盘产物拆成模板化结构数据加 HTML 展示，降低人工 review 成本、节省注意力。
 - [dream\_以节省人的注意力为目标减少长任务中的打断](<backlog/2026-12-17--dream-%E4%BB%A5%E8%8A%82%E7%9C%81%E4%BA%BA%E7%9A%84%E6%B3%A8%E6%84%8F%E5%8A%9B%E4%B8%BA%E7%9B%AE%E6%A0%87%E5%87%8F%E5%B0%91%E9%95%BF%E4%BB%BB%E5%8A%A1%E4%B8%AD%E7%9A%84%E6%89%93%E6%96%AD/INDEX.md>) — dream 可能还要以节省人的注意力为目标：以长任务为例，找出用户通常因为什么事情被打断，让未来这类打断尽可能减少。
+- [配置\_ai\_news\_data\_的\_pages\_dispatch\_token\_并合并\_ai\_news\_data37让数据仓合并后自动重建站点](<backlog/2026-12-22--%E9%85%8D%E7%BD%AE-ai-news-data-%E7%9A%84-PAGESDISPATCHTOKEN-%E5%B9%B6%E5%90%88%E5%B9%B6-ai-news-data37%E8%AE%A9%E6%95%B0%E6%8D%AE%E4%BB%93%E5%90%88%E5%B9%B6%E5%90%8E%E8%87%AA%E5%8A%A8%E9%87%8D%E5%BB%BA%E7%AB%99%E7%82%B9/INDEX.md>) — 2026\-12\-18 决定让 ai\-news\-data 合并后自动触发站点重建；ai\-news\-data\#37 已开、CI 通过，但跨仓触发所需 secret 尚未配置，PR 仍未合并。
 <!-- edges-entries-local:end -->
 
 <!-- edges-migrated-task-default:start -->
