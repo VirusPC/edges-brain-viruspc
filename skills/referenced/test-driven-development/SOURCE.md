@@ -53,6 +53,6 @@ git -C "$UPSTREAM_DIR" rev-parse "$TAG^{commit}"
 
 同步后：
 
-1. 用输出的新 SHA 更新本文件与 `skills/referenced/README.md` 手工登记小节中的 tag、commit 和安装日期。两个来自同一上游的目录（`writing-plans`、`test-driven-development`）一起同步到同一个 tag。
+1. 用输出的新 SHA 更新本文件与 `skills/referenced/README.md` 手工登记小节中的 tag、commit 和安装日期。四个来自同一上游的目录（`writing-plans`、`test-driven-development`、`subagent-driven-development`、`using-git-worktrees`）一起同步到同一个 tag。
 2. 若上游 `skills/test-driven-development/` 以后自带了 `LICENSE`，先人工核对再调整保留清单。
 3. 用 `git diff` 检查改动，确认没有 `.git` 或真实密钥混入。
