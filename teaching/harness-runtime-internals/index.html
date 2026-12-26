@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harness 运行时内核 · pi / dsh / Codex 对照</title>
+  <link rel="stylesheet" href="./assets/lesson.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="meta">/teaching/harness-runtime-internals/ · <a href="../">全部主题</a></header>
+  <h1>Harness 运行时内核</h1>
+  <p class="lede">拿 pi、dsh、Codex 三家开源实现对照，把 coding agent 内核的五块机制讲到源码行：agent loop，上下文组装与压缩，子代理调度，权限、沙箱与中断恢复，轨迹记录与数据回传。</p>
+
+  <div class="takeaway"><strong>课程目标：</strong>不看资料在白板上画出并比较三家内核，每块都能指出一处可深改的点，并讲清轨迹回传给基座模型团队时还缺什么。（<a href="MISSION.md">MISSION</a>）</div>
+
+  <h2>课程</h2>
+  <ol>
+    <li><a href="lessons/0001-three-kernels-and-the-agent-loop.html">0001 · 三家内核地图与 agent loop</a> — 工具何时执行、何时继续、截断怎么办、重试归谁</li>
+    <li><a href="lessons/0002-context-assembly-and-compaction.html">0002 · 上下文组装与压缩</a> — AGENTS.md 放在哪、压缩何时触发、留什么丢什么</li>
+    <li class="dim">0003 · 子代理调度：隔离、回传、并发和工作树冲突（待写，先看<a href="reference/kernel-comparison.html#subagent">速查</a>）</li>
+    <li class="dim">0004 · 权限、沙箱与中断恢复（待写，先看<a href="reference/kernel-comparison.html#safety">速查</a>）</li>
+    <li class="dim">0005 · 轨迹记录与数据回传（待写，先看<a href="reference/kernel-comparison.html#trajectory">速查</a>）</li>
+    <li class="dim">0006 · 总复习：白板默写与隔天复测（待写）</li>
+  </ol>
+
+  <h2>深度讲解</h2>
+  <ul>
+    <li><a href="deep-dives/pi-run-loop.html">pi run loop 源码走读</a>（单文件，可独立发布）— 从用户输入到 <code>agent_end</code>：双层 while、流式组装、工具并行与终止、steering / follow-up、截断、重试与压缩、abort；附流程图、调用关系图、深改影响面与自测题</li>
+  </ul>
+
+  <h2>速查</h2>
+  <ul>
+    <li><a href="reference/kernel-comparison.html">pi / dsh / Codex 内核对照表</a>（五块全覆盖，附源码行链接）</li>
+    <li><a href="reference/glossary.html">用词约定</a>（turn / step 等在三家含义不同）</li>
+  </ul>
+
+  <h2>工作区</h2>
+  <ul>
+    <li><a href="MISSION.md">MISSION.md</a> · <a href="RESOURCES.md">RESOURCES.md</a>（源码锁定的提交在这里） · <a href="NOTES.md">NOTES.md</a> · <a href="learning-records/0001-prior-knowledge-and-gap.md">learning-records/</a></li>
+  </ul>
+  <div class="ask">学的过程中有任何不清楚的地方，随时问老师（我）。</div>
+</div>
+</body>
+</html>
