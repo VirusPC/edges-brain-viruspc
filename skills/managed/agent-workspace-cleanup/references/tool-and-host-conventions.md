@@ -23,7 +23,7 @@
 
 ### 共享云端 box 的每周例程
 
-共享云端 box 上工作区根是 `/workspace`。例程每周只扫描、分类、汇报，不自动删：
+共享云端 box 上工作区根是 `/workspace`。例程每周扫描、分类、汇报；除 SKILL 第 5 节所说「超过 3 个月没活动、且干净、无未推送提交」的 worktree 可由周检自动清理外，其余不自动删：
 
 ```bash
 python3 scripts/residue-scan.py \
@@ -55,4 +55,6 @@ python3 scripts/residue-scan.py --root ~/code --root ~/work --main-repo ~/code/e
 python3 scripts/residue-scan.py --config cleanup.config.json
 ```
 
-配置文件是 JSON，可写 `roots`、`main_repos`、`keep`、`personal_dirs`，以及 `threshold_pct`、`threshold_gb`、`recent_hours`、`tz_offset`、`max_depth`。命令行同名参数覆盖配置。
+配置文件是 JSON，可写 `roots`、`main_repos`、`keep`、`personal_dirs`，以及 `threshold_pct`、`threshold_gb`、`recent_hours`、`stale_months`、`tz_offset`、`max_depth`。命令行同名参数覆盖配置。
+
+`--stale-months`（默认 3）决定报告里 `auto_clean_candidates` 的门槛：登记在册的 worktree，最后活动时间（工作副本内文件最新修改时间与 HEAD 提交时间中较晚者）早于运行时间往前推这么多个月，且五条安全门全部满足时列入。脚本只列出，不删除。
