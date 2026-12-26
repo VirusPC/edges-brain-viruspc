@@ -14,4 +14,5 @@
 - [英语词汇](2026-11-30--english-vocabulary/INDEX.md) — 阅读中的单词、语境义与用法。
 - [AI 工作流与最佳实践](<2026-12-15--ai-%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5/INDEX.md>) — 记录 AI 工作流与最佳实践相关的事：外部从业者的实践、自己的研发流程观测与改进。
 - [2026\-12\-19\-\-%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%BC%80%E5%8F%91/INDEX.md](<2026-12-19--%E6%B8%B8%E6%88%8F%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%BC%80%E5%8F%91/INDEX.md>) — 记录游戏设计与开发相关的学习材料与笔记，包括游戏策划、系统与数值设计、关卡设计和开发流程。
+- [2026\-12\-27\-\-harness\-%E6%9E%B6%E6%9E%84%E7%A0%94%E7%A9%B6/INDEX.md](<2026-12-27--harness-%E6%9E%B6%E6%9E%84%E7%A0%94%E7%A9%B6/INDEX.md>) — 学习 AI 编码 Agent Harness 的代码架构：第一梯队 Pi / Codex / dsh，第二梯队 OpenCode / Kimi Code / ZCode / MiniMax Code / Step Code。
 <!-- edges-entries-local:end -->
