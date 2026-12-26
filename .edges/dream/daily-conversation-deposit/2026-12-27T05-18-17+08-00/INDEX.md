@@ -17,7 +17,7 @@
 - 已有未合并 PR，不重复开：2026-12-26 20:57（Asia/Shanghai），「Agent开发面试官」里用户要求记一篇公开大脑笔记，且不要泄漏隐私。该笔记已在仍开放的 [brain#707](https://github.com/VirusPC/edges-brain-viruspc/pull/707)。本次只引用。
 - 已有未合并 PR，不重复开：2026-12-27 00:25（Asia/Shanghai），用户要求启动公开大脑 project 研究上述八个 Harness。该 Project 已在仍开放的 [brain#708](https://github.com/VirusPC/edges-brain-viruspc/pull/708)。本次只引用。
 - 已合入，不重复写：2026-12-26 17:06 至 17:17（Asia/Shanghai），用户要求在私密脑新建 project，记录开源 Agent Harness 外部 PR 调研的 note 和 task，并确认先合并。该项目已随 [edges-brain-viruspc-private#36](https://github.com/VirusPC/edges-brain-viruspc-private/pull/36) 合入。用户随后表示推荐把只读源码放在 Vault 外面、项目里只记索引；已合入的「搭建本机 Harness 只读源码对照库」任务写的就是本机独立只读目录浅克隆，不再另开。
-- 私密脑：有 1 条私人内容已在 edges-brain-viruspc-private 开 PR：PRIVATE_PR_LINK。内容是用户确认修改「写面评」模板：总评默认分成「强项」「短板」，不写「判断与盲区」。仓库里的 `.edges/skills/managed/write-interview-review/SKILL.md` 仍写「总评：一两句话」，且没有这条规则。
+- 私密脑：有 1 条私人内容已在 edges-brain-viruspc-private 开 PR：https://github.com/VirusPC/edges-brain-viruspc-private/pull/38
 - 已有未合并 PR，不重复开：2026-12-26 20:34 起，「Agent开发面试官」里用户要求把面评、录音稿和讨论笔记存进 project。这些材料已在仍开放的 [edges-brain-viruspc-private#37](https://github.com/VirusPC/edges-brain-viruspc-private/pull/37)。本次只引用，不把面试正文写入公开脑。
 - 不做：开源 harness 选型与贡献方法的当场讨论（2026-12-26 16:41 至 16:56，Asia/Shanghai，「Grok Bot」）。结论已经记进已合入的私密脑项目，不再另写笔记。
 - 不做：Tick + 3D 图标生成并写入该仓库 README（2026-12-26 16:29 至 16:35，Asia/Shanghai，Codex Cloud）。一次性操作，已经提交完成。
