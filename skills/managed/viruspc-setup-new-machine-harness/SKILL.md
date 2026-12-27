@@ -50,7 +50,6 @@ harness 按优先级分三档。第一档和第二档是学习用的，第一档
 - Antigravity CLI（`agy`，Google AI Pro 订阅）
 - Droid
 - Cursor（CLI 和客户端）
-- Orca（工作区管理客户端）
 
 先不用、只保留安装的：
 
