@@ -19,3 +19,5 @@
 - [grill-plan-and-publish](grill-plan-and-publish/SKILL.md) — 当用户要先把一个方案或任务细化清楚再动手时使用，例如说「先 grill 一下」「出个方案」「细化这个任务」。按顺序做：先检索记忆，再按轮 grill，适时调研；每轮的问题和建议做成中文 html-plan 并发布链接；每轮的决定先写进 ADR 和术语表，再进入下一轮或开工。
 - [unstructured-text-audit](unstructured-text-audit/SKILL.md) — 当用户要审计或精简仓库里面向 agent 的非结构化文字时使用，例如 AGENTS.md、skills、rules、架构或规格文档。按盘点分类、删减并强制执行、盲测消融 eval、汇报并删除四步做，提示词原文可直接复制。
 - [0-to-1-rd-flow](0-to-1-rd-flow/SKILL.md) — 从 0 到 1 的需求研发流程。由人指挥 Agent 队逐步完成，并审查每一步的结果。主题可以是用户给出的 topic，也可以通过模拟采访产出 topic。
+- [viruspc-research-multi-harness](viruspc-research-multi-harness/SKILL.md) — 当用户要对一个主题做 deep research 时使用。用 Mac mini 上当前已登录的所有 harness 分别做 deep research，保留每个 harness 的研究原文，再写一份汇总。
+- [viruspc-setup-new-machine-harness](viruspc-setup-new-machine-harness/SKILL.md) — 当要在一台新机器上装好 peng cheng 要用的 coding harness 时使用。目标是装上他要的 harness，给该登录的登录，并配好环境，让它们能直接用。
