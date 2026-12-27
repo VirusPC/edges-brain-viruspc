@@ -29,7 +29,7 @@ harness 按优先级分三档。第一档和第二档是学习用的，第一档
 - Amp：要有 CLI，没有源码，也没有客户端。模型厂商未确认，用它当时的最新模型。
 - Droid：要有 CLI，没有源码，也没有客户端。模型厂商未确认，用它当时的最新模型。
 - Antigravity CLI（`agy`）：要有 CLI，没有源码，也没有客户端。用来替代 Gemini CLI，登录的是 Google AI Pro，选 Google 最新的模型。
-- Cursor：要有客户端（Cursor.app），没有源码，也没有单独装命令行版。模型厂商未确认，用它当时的最新模型。
+- Cursor：要有 CLI（`cursor-agent`）和客户端（Cursor.app），没有源码。模型厂商未确认，用它当时的最新模型。
 - Orca：要有客户端（Orca.app），它自带 `orca` 命令，没有源码。
 - Claude Code 和 Claude 桌面端：CLI 和客户端都只保留安装，用来留住本地会话，不要登录，因为 Claude 账号已被封。没有源码。
 - Gemini CLI：已经卸掉，不要再装。
@@ -42,7 +42,25 @@ harness 按优先级分三档。第一档和第二档是学习用的，第一档
 
 正常使用时，Kimi 的订阅只给 Kimi 自己用，也就是 Kimi Code；MiniMax 的订阅只给 MiniMax 自己用，也就是 MiniMax Code。其他 harness 不要借用这两个订阅。
 
-其他没有自己订阅的 harness，先不用。
+正常使用的：
+
+- Codex（OpenAI 订阅）
+- Kimi Code（Kimi 订阅，只给自家用）
+- MiniMax Code（MiniMax 订阅，只给自家用）
+- Antigravity CLI（`agy`，Google AI Pro 订阅）
+- Droid
+- Cursor（CLI 和客户端）
+- Orca（工作区管理客户端）
+
+先不用、只保留安装的：
+
+- Pi、dsh、OpenCode：没有自己的订阅，不再借用 Kimi 或 MiniMax 的订阅。
+- ZCode：之前出现过余额不足。
+- Step Code：没有有效的套餐或额度。
+- Amp：账户额度不足。
+- Claude Code 和 Claude 桌面端：账号已被封，只保留安装和本地会话，不登录。
+
+已经登录的也不用特意退出，不用就行。
 
 ## 登录
 
