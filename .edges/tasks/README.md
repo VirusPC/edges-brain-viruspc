@@ -93,6 +93,7 @@
 - [配置\_ai\_news\_data\_的\_pages\_dispatch\_token\_并合并\_ai\_news\_data37让数据仓合并后自动重建站点](<backlog/2026-12-22--%E9%85%8D%E7%BD%AE-ai-news-data-%E7%9A%84-PAGESDISPATCHTOKEN-%E5%B9%B6%E5%90%88%E5%B9%B6-ai-news-data37%E8%AE%A9%E6%95%B0%E6%8D%AE%E4%BB%93%E5%90%88%E5%B9%B6%E5%90%8E%E8%87%AA%E5%8A%A8%E9%87%8D%E5%BB%BA%E7%AB%99%E7%82%B9/INDEX.md>) — 2026\-12\-18 决定让 ai\-news\-data 合并后自动触发站点重建；ai\-news\-data\#37 已开、CI 通过，但跨仓触发所需 secret 尚未配置，PR 仍未合并。
 - [在\_minigtr\_和\_4070ts\_win11\_上补装\_orca](<backlog/2026-12-22--%E5%9C%A8-minigtr-%E5%92%8C-4070ts-win11-%E4%B8%8A%E8%A1%A5%E8%A3%85-Orca/INDEX.md>) — 2026\-12\-21 要求三台机器安装 Orca，Mac mini 已装好，minigtr 与 4070ts\-win11 因连接或离线未装上。
 - [在公开大脑创建\_bots\_文件夹存放各种\_bot\_的定义文件](<backlog/2026-12-20--%E5%9C%A8%E5%85%AC%E5%BC%80%E5%A4%A7%E8%84%91%E5%88%9B%E5%BB%BA-bots-%E6%96%87%E4%BB%B6%E5%A4%B9%E5%AD%98%E6%94%BE%E5%90%84%E7%A7%8D-bot-%E7%9A%84%E5%AE%9A%E4%B9%89%E6%96%87%E4%BB%B6/INDEX.md>) — 在 VirusPC/edges\-brain\-viruspc 新建 bots/ 文件夹，集中存放各种 bot 的定义文件；位置与定义文件格式待与用户确认。
+- [参考个人\_sop\_skill\_约定整体约束受控\_skill\_的复杂度](<backlog/2026-12-27--%E5%8F%82%E8%80%83%E4%B8%AA%E4%BA%BA-SOP-skill-%E7%BA%A6%E5%AE%9A%E6%95%B4%E4%BD%93%E7%BA%A6%E6%9D%9F%E5%8F%97%E6%8E%A7-skill-%E7%9A%84%E5%A4%8D%E6%9D%82%E5%BA%A6/INDEX.md>) — 以个人 SOP skill 的约定（加 viruspc\- 前缀、尽量简单、重点是目标而非过程、不要过度约束）为参照，整体约束受控 skill 的复杂度。
 <!-- edges-entries-local:end -->
 
 <!-- edges-migrated-task-default:start -->
