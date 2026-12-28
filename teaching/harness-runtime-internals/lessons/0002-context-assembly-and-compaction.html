@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0002 · 上下文组装与压缩</title>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="meta">
+    Harness 运行时内核 · 第 0002 课 ·
+    <a href="../index.html">课程首页</a> ·
+    <a href="../reference/kernel-comparison.html#context">对照表 · 上下文</a> ·
+    <a href="../reference/glossary.html">用词约定</a>
+  </header>
+
+  <h1>上下文组装与压缩</h1>
+  <p class="lede">模型每一步看到的，是 harness 拼出来的一份「投影」。投影怎么拼，决定前缀缓存能不能命中；压缩丢什么、留什么，决定长任务会不会跑偏。</p>
+
+  <div class="takeaway"><strong>本课收获：</strong>能说出三家各自把 AGENTS.md 放在哪个角色、哪个位置，压缩在什么时候触发，压缩后哪些原文还在、哪些只剩摘要。</div>
+
+  <div class="primary">
+    <span class="label">主推一手资料</span>
+    pi 的 <a href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/docs/compaction.md">Compaction Reference</a>（官方文档，带切点示意图）。三家里它把「切在哪、摘要什么、原文去哪」写得最完整；读完再对照另外两家的源码。
+  </div>
+
+  <p>先复习上一课：三家都在「组装上下文 → 采样」这一步把历史变成请求。忘了的话先看 <a href="0001-three-kernels-and-the-agent-loop.html">0001</a> 的地图。</p>
+
+  <h2>1. 一次请求里装了什么、按什么顺序</h2>
+  <table class="rows">
+    <thead><tr><th></th><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody>
+      <tr><td>系统提示</td>
+        <td>按段拼成：preamble → tools → rules → docs → addendum → <b>project_context</b> → skills → cwd → 自定义段，每段包一层 XML 标签 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/system-prompt.ts#L128-L190" data-short="pi:system-prompt.ts:128-190">system-prompt.ts:128-190</a></td>
+        <td><code>core/system-prompt</code> 收集各插件注册的 <code>PromptSection</code>，按 <code>order</code> 升序拼接；工具 schema 也在这一步装配 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/subsystems/system-prompt.md#L51-L59" data-short="dsh:system-prompt.md:51-59">system-prompt.md:51-59</a></td>
+        <td><code>base_instructions</code> 作为模型指令；随后的初始上下文里，有一条 developer 消息（权限与沙箱说明、developer_instructions 等），还有一条「上下文性 user 消息」 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/mod.rs#L5503-L5760" data-short="cx:mod.rs:5503-5760">session/mod.rs · build_initial_context</a></td></tr>
+      <tr><td>AGENTS.md 放哪</td>
+        <td><b>系统提示内</b>，在 project_context 段。先放全局 agentDir 下的文件，再从根目录往 cwd 逐级放；每个目录按 <code>AGENTS.override.md → AGENTS.md → CLAUDE.md</code> 取第一个存在的 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/resource-loader.ts#L214-L232" data-short="pi:resource-loader.ts:214-232">resource-loader.ts:214-232</a> <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/resource-loader.ts#L262-L304" data-short="pi:resource-loader.ts:262-304">resource-loader.ts:262-304</a></td>
+        <td><b>首个请求里的一条持久 user 消息</b>（baseline）。先放全局链（<code>$DSH_HOME</code>、<code>~/.agents</code>），再放项目链，从宽到窄；读写编辑走到更深的目录时，下一次请求再追加那一层的文件 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/context/agent-instructions/README.md#L34" data-short="dsh:README.md:34">README.md:34</a></td>
+        <td><b>user 角色的上下文片段</b>，格式是 <code># AGENTS.md instructions for &lt;dir&gt;</code> 加 <code>&lt;INSTRUCTIONS&gt;</code> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/context/user_instructions.rs#L22-L40" data-short="cx:user_instructions.rs:22-40">user_instructions.rs:22-40</a>。每个目录先找 <code>AGENTS.override.md</code>，再找 <code>AGENTS.md</code>；总预算 32 KiB；项目不受信任时整段不加载 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/agents_md.rs#L45-L71" data-short="cx:agents_md.rs:45-71">agents_md.rs:45-71</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/config/src/config_toml.rs#L76" data-short="cx:config_toml.rs:76">config_toml.rs:76</a></td></tr>
+      <tr><td>变化的上下文</td>
+        <td>工具增减不重写系统提示，而是在消息流里插一条 system 消息，声明 toolsAdded / toolsRemoved <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L332-L372" data-short="pi:agent-loop.ts:332-372">agent-loop.ts:332-372</a></td>
+        <td>动态 <code>PromptContext</code> 放在保留的历史之后，只在变化时或被压缩掉后重新记录；这样做是为了缓存安全 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/subsystems/system-prompt.md#L92" data-short="dsh:system-prompt.md:92">system-prompt.md:92</a></td>
+        <td>每个 step 检查 world state，有变化才记录 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L645-L647" data-short="cx:turn.rs:645-647">turn.rs:645-647</a></td></tr>
+      <tr><td>发请求前的变换</td>
+        <td><code>transformContext</code>（AgentMessage → AgentMessage）再 <code>convertToLlm</code>（→ 模型认识的消息） <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/agent/src/agent-loop.ts#L397-L406" data-short="pi:agent-loop.ts:397-406">agent-loop.ts:397-406</a></td>
+        <td>历史由日志 <code>deriveMessages()</code> 投影出来；<b>模型看到的一切都必须能从日志重建</b> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/architecture.md#L132-L136" data-short="dsh:architecture.md:132-136">architecture.md:132-136</a></td>
+        <td><code>SamplingInput::capture</code> 从 ContextManager 历史生成请求输入 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L662-L665" data-short="cx:turn.rs:662-665">turn.rs:662-665</a></td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>为什么角色位置重要：</b>AGENTS.md 放在 system 还是 user，会影响模型对它的服从程度，也会影响前缀缓存（system 头一改，后面全部失效）。训练数据如果按一种位置生成，推理时换成另一种，就是分布偏移。第 0005 课会接着讲这个对齐问题。</div>
+
+  <h2>2. 压缩什么时候触发</h2>
+  <table>
+    <thead><tr><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody><tr>
+      <td><code>contextTokens &gt; contextWindow − reserveTokens</code>，reserve 默认 16384 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/compaction/compaction.ts#L120-L130" data-short="pi:compaction.ts:120-130">compaction.ts:120-130</a> <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/compaction/compaction.ts#L267-L270" data-short="pi:compaction.ts:267-270">compaction.ts:267-270</a>。在工具结果写回后、下一次回复前检查（<code>prepareNextTurn</code>）；遇到 provider 报上下文溢出，会压缩后重试一次</td>
+      <td>阈值 <code>floor(min(W×0.8, W−O−headroom))</code>，W 是窗口，O 是预留输出 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/README.md#L68" data-short="dsh:README.md:68">README.md:68</a>。在 <code>agent/pre-step</code> 用上一次请求的完整信封估算；溢出错误经 <code>agent/request-error</code> 走一次最大化压缩 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/README.md#L123" data-short="dsh:README.md:123">README.md:123</a></td>
+      <td><code>auto_compact_token_limit = min(配置值, 窗口×90%)</code> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/protocol/src/openai_models.rs#L575-L586" data-short="cx:openai_models.rs:575-586">openai_models.rs:575-586</a>。轮次开始前检查一次 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L275-L289" data-short="cx:turn.rs:275-289">turn.rs:275-289</a>；采样后如果还要继续且超限，轮次中途再压缩一次 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/session/turn.rs#L802-L852" data-short="cx:turn.rs:802-852">turn.rs:802-852</a></td>
+    </tr></tbody>
+  </table>
+
+  <h2>3. 压缩丢什么、留什么</h2>
+  <p><span class="tag pi">pi</span> 从尾部往前累计，直到 <code>keepRecentTokens</code>（默认 2 万）。切点只能落在 user / assistant 等消息上，<b>不能切在工具结果上</b>，因为结果必须和它的调用在一起 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/compaction/compaction.ts#L448-L460" data-short="pi:compaction.ts:448-460">compaction.ts:448-460</a>。切点之前的内容交给 LLM，写成固定结构的摘要：Goal / Constraints / Progress / Key Decisions / Next Steps / Critical Context <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/compaction/compaction.ts#L509-L540" data-short="pi:compaction.ts:509-540">compaction.ts:509-540</a>。结果写成 <code>CompactionEntry</code>，记下 <code>firstKeptEntryId</code> 和读过、改过的文件列表；<b>原始条目仍在 JSONL 里</b>，只是不再发给模型 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/src/core/session-manager.ts#L91-L105" data-short="pi:session-manager.ts:91-105">session-manager.ts:91-105</a>。</p>
+
+  <p><span class="tag dsh">dsh</span> 压缩是可选插件，不在 loop 主干里。<code>compaction-basic</code> 先让 <code>tool-result-pruner</code> 裁掉超大的工具输出，重新估算；还不够，再把<b>最老的一段「平衡区间」</b>（不拆开工具调用和结果）替换成一条摘要 user 消息，尾部按预算原样保留（默认保留 0.16 窗口） <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/subsystems/compaction.md#L101" data-short="dsh:compaction.md:101">compaction.md:101</a> <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/README.md#L274" data-short="dsh:README.md:274">README.md:274</a>。摘要请求把对话自己的系统提示、工具和前缀原样放在前面，最后一条 user 消息才是压缩指令，这样 provider 的 KV cache 能命中 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/src/summarizer.ts#L28-L35" data-short="dsh:summarizer.ts:28-35">summarizer.ts:28-35</a>。整个过程用日志里的 <code>compaction/start</code> … <code>compaction/end</code> 包住，中途崩溃会留下没闭合的锁，事后能查出来 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/docs/subsystems/compaction.md#L19" data-short="dsh:compaction.md:19">compaction.md:19</a>。</p>
+
+  <p><span class="tag cx">Codex</span> 本地压缩用一段很短的提示（「CONTEXT CHECKPOINT COMPACTION…」）让模型写交接摘要 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/prompts/templates/compact/prompt.md" data-short="cx:prompt.md">prompt.md</a>。新历史这样重建：先放固定保留项，再从后往前放<b>最近的 user 消息</b>，预算 2 万 token，最后放带 <code>SUMMARY_PREFIX</code> 的摘要 <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/compact.rs#L70" data-short="cx:compact.rs:70">compact.rs:70</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/compact.rs#L395-L410" data-short="cx:compact.rs:395-410">compact.rs:395-410</a> <a class="src" href="https://github.com/openai/codex/blob/081295be9d4f8733980d003ed84ec17b47834d8b/codex-rs/core/src/compact.rs#L735-L790" data-short="cx:compact.rs:735-790">compact.rs:735-790</a>。<b>assistant 回复和工具输出原文都不再保留</b>，只靠摘要承接。支持的 provider 还有远端压缩（<code>compact_remote_v2.rs</code>），本课不展开。</p>
+
+  <table class="rows">
+    <thead><tr><th>压缩后</th><th class="pi">pi</th><th class="dsh">dsh</th><th class="cx">Codex</th></tr></thead>
+    <tbody>
+      <tr><td>近期工具结果原文</td><td>保留（在 keep 区内）</td><td>保留（在尾部预算内，超大的可能先被裁）</td><td>不保留</td></tr>
+      <tr><td>近期 user 原话</td><td>保留（在 keep 区内）</td><td>保留（在尾部预算内）</td><td>保留，最多约 2 万 token</td></tr>
+      <tr><td>摘要格式</td><td>固定六段 Markdown</td><td>固定多段 Markdown，包在 <code>&lt;compacted-summary&gt;</code> 里</td><td>自由格式交接说明</td></tr>
+      <tr><td>原始记录</td><td>JSONL 中仍在</td><td>日志中仍在（被 shadow）</td><td>rollout 中仍在（另有 <code>Compacted</code> 项）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. 面试视角：可深改的点</h2>
+  <ul>
+    <li><span class="tag pi">pi</span> 扩展可以在 <code>session_before_compact</code> 接管压缩，仓里有 <code>custom-compaction</code> 示例 <a class="src" href="https://github.com/earendil-works/pi/blob/4fcd17e92adaf1595e206768dbbd2904b1147595/packages/coding-agent/examples/extensions/custom-compaction.ts" data-short="pi:custom-compaction.ts">custom-compaction.ts</a>。</li>
+    <li><span class="tag dsh">dsh</span> 换掉 <code>ctx.compaction</code> 的 provider 就行；作者自己在 README 承认，0.8 / 0.16 这组默认比例「没有语料支撑」 <a class="src" href="https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/compaction/compaction-basic/README.md#L274" data-short="dsh:README.md:274">README.md:274</a>。这正好是可以用评测改进的点。</li>
+    <li><span class="tag cx">Codex</span> 压缩只留 user 消息、丢掉工具输出，很省 token，但长任务里「做过什么」全靠摘要。想保留关键工具结果，就要改 <code>build_compacted_history</code>。</li>
+  </ul>
+
+  <h2>5. 检索练习</h2>
+  <div class="recall" data-key="0002-placement">
+    <div class="prompt">不看上面的表，写出三家各把 AGENTS.md 放在哪个角色、什么位置，以及压缩后近期工具结果还在不在。</div>
+    <div class="answer">
+      <p><span class="tag pi">pi</span> 放在系统提示的 project_context 段；全局在前，再从根目录到 cwd。压缩后 keep 区内的工具结果保留。</p>
+      <p><span class="tag dsh">dsh</span> 首个请求里的一条持久 user 消息；走到更深的目录时追加。压缩后尾部预算内的工具结果保留，超大的可能先被裁掉。</p>
+      <p><span class="tag cx">Codex</span> user 角色的上下文片段（<code># AGENTS.md instructions for …</code>），32 KiB 预算。压缩后工具输出不保留，只留近期 user 消息加摘要。</p>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz='{"question":"pi 选压缩切点时，哪种位置永远不能当切点？","choices":["工具结果，必须和它的调用在一起","用户消息，否则会丢掉原始的需求","助手消息，否则推理链条就会中断","自定义消息，否则扩展的状态丢失"],"answer":0,"ok":"工具结果必须和对应的工具调用在同一侧（docs/compaction.md · Cut Point Rules）。","bad":"pi 文档的 Cut Point Rules：user、assistant、自定义消息都可以切，唯独不能切在工具结果上。"}'></div>
+
+  <div class="quiz" data-quiz='{"question":"Codex 本地压缩后，新历史里除了摘要还原样保留什么？","choices":["近期的用户消息，预算约两万","近期的工具输出，预算约两万","全部助手回复，不设任何预算","最初的系统提示和第一轮对话"],"answer":0,"ok":"build_compacted_history 从后往前保留 user 消息，COMPACT_USER_MESSAGE_MAX_TOKENS = 20_000。","bad":"看 compact.rs：COMPACT_USER_MESSAGE_MAX_TOKENS = 20_000，保留的是 user 消息，工具输出和 assistant 回复不保留。"}'></div>
+
+  <div class="quiz" data-quiz='{"question":"dsh 的摘要请求为什么把原对话的系统提示和前缀放在前面？","choices":["使它成为上次请求前缀，复用缓存","让摘要模型多读一遍完整项目规则","为了能在日志里重建摘要请求输入","为了绕过模型的上下文窗口的限制"],"answer":0,"ok":"summarizer.ts 的注释说得很直接：摘要请求是上一次请求的真前缀，provider 的 KV cache 能复用。","bad":"看 summarizer.ts:28-35：压缩指令作为最后一条 user 消息，前面原样放对话前缀，为的是复用 KV cache。"}'></div>
+
+  <div class="ask">如果想看某一家的压缩提示全文，或者想把三家的切点规则画成同一张图，直接问老师（我）。也可以问：「换成我们自己的模型，压缩摘要该按哪家的格式训？」</div>
+
+  <footer class="nav">
+    <span><a href="0001-three-kernels-and-the-agent-loop.html">← 上一课：三家内核地图与 agent loop</a></span>
+    <span><a href="../reference/kernel-comparison.html">完整对照表（含后续三块）→</a></span>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/recall.js"></script>
+</body>
+</html>
