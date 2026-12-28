@@ -6,7 +6,8 @@
   "description": "Grok Bot → Langfuse hourly export: thin adapter over vendored langfuse/cursor-observability-plugin emitTurn",
   "scripts": {
     "stage": "node --no-warnings=ExperimentalWarning adapter/stage-from-search-index.mjs",
-    "export": "node --import tsx adapter/export-cli.mjs"
+    "export": "node --import tsx adapter/export-cli.mjs",
+    "test": "node --test \"adapter/*.test.mjs\""
   },
   "engines": {
     "node": ">=22"
