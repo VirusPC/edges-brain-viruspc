@@ -2,7 +2,9 @@
 """只读扫描多 Agent 工作区里的磁盘残留。
 
 只读：不删除、不移动、不修改任何文件，所有 git 调用都是只读子命令。
-输出 JSON 报告：disk、thresholds、should_notify、cleanable、confirm、keep。
+输出 JSON 报告：disk、thresholds、should_notify、cleanable、confirm、keep，
+以及 auto_clean_candidates（超过 stale_months 个月没活动、且满足全部安全门的已登记 worktree，
+供周检自动清理参考；脚本本身不删除）。
 
 分三类看待扫描到的目录：
   - git worktree：.git 是文件（内容为 gitdir: ...）
@@ -18,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import calendar
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -300,6 +303,35 @@ def is_locked(gitdir, registration):
     return False
 
 
+def head_commit_time(path):
+    """HEAD 提交时间（epoch 秒），读不到返回 None。"""
+    ok, out = run_git(["log", "-1", "--format=%ct"], cwd=path)
+    if not ok:
+        return None
+    try:
+        return float(out.strip())
+    except ValueError:
+        return None
+
+
+def is_submodule_checkout(gitdir):
+    """gitdir 落在某个仓的 .git/modules/ 下，说明这是子模块检出目录，不是独立的 worktree。"""
+    if not gitdir:
+        return False
+    parts = gitdir.split(os.sep)
+    return any(parts[i] == ".git" and parts[i + 1] == "modules" for i in range(len(parts) - 1))
+
+
+def months_before(epoch, months, tz):
+    """epoch 往前推 months 个月（按日历月，日期超出目标月天数时取月末）。"""
+    dt = datetime.fromtimestamp(epoch, tz)
+    total = dt.year * 12 + (dt.month - 1) - months
+    year, month = divmod(total, 12)
+    month += 1
+    day = min(dt.day, calendar.monthrange(year, month)[1])
+    return dt.replace(year=year, month=month, day=day).timestamp()
+
+
 def fmt_time(epoch, tz):
     if epoch is None:
         return None
@@ -414,6 +446,12 @@ def build_parser():
         help="近多少小时内有文件改动就算还在用（默认 2）。",
     )
     parser.add_argument(
+        "--stale-months",
+        type=int,
+        metavar="MONTHS",
+        help="worktree 最后活动时间早于多少个月前，且满足全部安全门时，列入 auto_clean_candidates（默认 3）。",
+    )
+    parser.add_argument(
         "--tz-offset",
         type=float,
         metavar="HOURS",
@@ -455,6 +493,7 @@ def main(argv=None):
     threshold_pct = float(pick(args.threshold_pct, "threshold_pct", 80))
     threshold_gb = float(pick(args.threshold_gb, "threshold_gb", 5))
     recent_hours = float(pick(args.recent_hours, "recent_hours", 2))
+    stale_months = int(pick(args.stale_months, "stale_months", 3))
     tz_offset = float(pick(args.tz_offset, "tz_offset", 8))
     max_depth = int(pick(args.max_depth, "max_depth", 6))
 
@@ -464,6 +503,7 @@ def main(argv=None):
     tz = timezone(timedelta(hours=tz_offset))
     now = time.time()
     cutoff = now - recent_hours * 3600
+    stale_cutoff = months_before(now, stale_months, tz)
     threshold_bytes = threshold_gb * GIB
 
     # ---- 磁盘 ----
@@ -542,6 +582,7 @@ def main(argv=None):
     repo_paths = [item["path"] for item in discovered if item["kind"] == "repo"]
 
     cleanable = []
+    auto_clean_candidates = []
     confirm = []
     keep_items = []
     sizes = {}
@@ -633,6 +674,23 @@ def main(argv=None):
                 cleanable.append(entry)
             else:
                 confirm.append(entry)
+            newest = newest_mtime(path)
+            head_time = head_commit_time(path)
+            known = [t for t in (newest, head_time) if t is not None]
+            last_activity = max(known) if known else None
+            entry["last_activity"] = fmt_time(last_activity, tz)
+            submodule = is_submodule_checkout(gitdir)
+            if (
+                not failed
+                and not submodule
+                and registration is not None
+                and last_activity is not None
+                and last_activity < stale_cutoff
+            ):
+                entry["auto_clean"] = True
+                auto_clean_candidates.append(entry)
+            else:
+                entry["auto_clean"] = False
             continue
 
         # 独立克隆或一次性目录：只列建议，不自动删。
@@ -723,18 +781,23 @@ def main(argv=None):
             "threshold_pct": threshold_pct,
             "threshold_gb": threshold_gb,
             "recent_hours": recent_hours,
+            "stale_months": stale_months,
+            "stale_before": fmt_time(stale_cutoff, tz),
             "max_depth": max_depth,
         },
         "should_notify": bool(notify_reasons),
         "notify_reasons": notify_reasons,
         "process_check": {"method": method, "note": process_note},
         "cleanable": cleanable,
+        "auto_clean_candidates": auto_clean_candidates,
         "confirm": confirm,
         "keep": keep_items,
         "orphan_worktrees": orphan_worktrees,
         "summary": {
             "cleanable_bytes": cleanable_bytes,
             "cleanable_gb": gb(cleanable_bytes),
+            "auto_clean_candidates": len(auto_clean_candidates),
+            "auto_clean_candidates_gb": gb(sum(item["size_bytes"] for item in auto_clean_candidates)),
             "confirm_bytes": sum(item["size_bytes"] for item in confirm),
             "confirm_gb": gb(sum(item["size_bytes"] for item in confirm)),
             "keep_bytes": sum(item["size_bytes"] for item in keep_items),
